@@ -1,0 +1,98 @@
+name: Snyk
+
+# Report-only Snyk scanning. Findings are surfaced in the GitHub Security tab
+# (code scanning) and the Snyk dashboard; this workflow never fails the build.
+# Requires a repository secret named SNYK_TOKEN (see SECURITY.md). Until that
+# secret exists, the Snyk steps no-op via `continue-on-error` and CI stays green.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 3"   # Wednesdays at 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  snyk:
+    name: Snyk Open Source + Code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b  # v5.3.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install package + dev extras
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      # Snyk's pip support reads a requirements file. The project is declared in
+      # pyproject.toml (hatchling), so we freeze the fully-resolved dependency
+      # tree — excluding the editable openaura package itself — into a manifest
+      # Snyk can scan with exact pinned versions.
+      - name: Freeze resolved dependencies for Snyk
+        run: python -m pip freeze --exclude-editable > requirements-snyk.txt
+
+      - name: Set up Snyk CLI
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04  # v1.0.0
+
+      - name: Snyk Open Source (dependency vulnerabilities)
+        continue-on-error: true   # report-only — never fail the build
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: >
+          snyk test
+          --file=requirements-snyk.txt
+          --package-manager=pip
+          --sarif-file-output=snyk-oss.sarif
+
+      - name: Snyk Code (static analysis)
+        continue-on-error: true   # report-only — never fail the build
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: >
+          snyk code test
+          --sarif-file-output=snyk-code.sarif
+
+      - name: Upload Snyk Open Source results to code scanning
+        if: ${{ hashFiles('snyk-oss.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@afb54ba388a7dca6ecae48f608c4ff05ff4cc77a  # v3.26.5
+        with:
+          sarif_file: snyk-oss.sarif
+          category: snyk-open-source
+
+      - name: Upload Snyk Code results to code scanning
+        if: ${{ hashFiles('snyk-code.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@afb54ba388a7dca6ecae48f608c4ff05ff4cc77a  # v3.26.5
+        with:
+          sarif_file: snyk-code.sarif
+          category: snyk-code
+
+      # Continuous monitoring snapshot in the Snyk dashboard. Skipped on pull
+      # requests (forks have no access to SNYK_TOKEN, and PR branches would
+      # pollute the dashboard with short-lived snapshots).
+      - name: Snyk Monitor (dashboard snapshot)
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: >
+          snyk monitor
+          --file=requirements-snyk.txt
+          --package-manager=pip
+          --target-reference=${{ github.ref_name }}

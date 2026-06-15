@@ -86,6 +86,8 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
 ## Hardening this project ships with
 
 - CodeQL scans on every push and PR.
+- Snyk Open Source (dependencies) and Snyk Code (SAST) scans, reported to the
+  GitHub Security tab and the Snyk dashboard.
 - OpenSSF Scorecard runs weekly.
 - Dependabot proposes dependency updates daily.
 - Third-party GitHub Actions pinned to full commit SHAs.
@@ -100,6 +102,11 @@ This repository keeps security automation under `.github/`:
   `main`, Mondays at 06:37 UTC, and manual dispatch.
 - `.github/workflows/scorecard.yml` runs OpenSSF Scorecard on pushes to `main`,
   Tuesdays at 04:15 UTC, and manual dispatch.
+- `.github/workflows/snyk.yml` runs Snyk Open Source and Snyk Code on pushes to
+  `main`, pull requests to `main`, Wednesdays at 05:23 UTC, and manual dispatch.
+  It is report-only (never fails the build), uploads results to the Security tab,
+  and pushes a monitoring snapshot to the Snyk dashboard on non-PR runs. It
+  requires a `SNYK_TOKEN` repository secret (see "Configuring Snyk" below).
 - `.github/workflows/ci.yml` runs linting, type checks, Bandit, tests, coverage,
   dependency audit, package build, `twine check`, and install smoke testing.
 - `.github/workflows/release.yml` publishes tagged releases to PyPI via Trusted
@@ -120,4 +127,32 @@ You can also trigger them from the GitHub CLI:
 ```bash
 gh workflow run CodeQL --ref main
 gh workflow run "OpenSSF Scorecard" --ref main
+gh workflow run Snyk --ref main
 ```
+
+## Configuring Snyk
+
+The Snyk workflow needs an API token exposed as the `SNYK_TOKEN` repository
+secret. Until that secret exists, the Snyk steps no-op and CI stays green.
+
+1. Create a free account at [app.snyk.io](https://app.snyk.io) (sign in with the
+   GitHub org that owns this repo).
+2. Copy your token from **Account settings → Auth Token** (or run `snyk auth`
+   locally and copy it from `~/.config/configstore/snyk.json`).
+3. Add it as a repository secret:
+
+   ```bash
+   gh secret set SNYK_TOKEN --repo pradelgorithm/openaura
+   ```
+
+   Paste the token when prompted, or set it under
+   **Settings → Secrets and variables → Actions** in the GitHub UI.
+
+Suppressions live in the tracked `.snyk` policy file. Add one with:
+
+```bash
+snyk ignore --id=<SNYK-ISSUE-ID> --reason="<why>" --expiry=YYYY-MM-DD
+```
+
+To run the same scans locally, use `scripts/snyk-local.sh` (Open Source + Code),
+or the individual subcommands `oss`, `code`, and `monitor`.

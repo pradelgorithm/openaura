@@ -1,0 +1,7 @@
+# Snyk (https://snyk.io) policy file.
+# Tracked in git so ignores are shared across CI and every developer's machine.
+# Add suppressions with `snyk ignore --id=<ISSUE-ID> --reason="..." --expiry=YYYY-MM-DD`,
+# which appends them under `ignore:` below. Keep an expiry on every ignore.
+version: v1.25.0
+ignore: {}
+patches: {}
