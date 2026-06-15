@@ -30,3 +30,8 @@ build/
 .env
 .env.*
 !.env.example
+
+# Snyk — generated scan artifacts (the tracked policy file is .snyk)
+requirements-snyk.txt
+*.sarif
+.dccache
