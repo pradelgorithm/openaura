@@ -9,4 +9,4 @@
 
 ## 3. Wiki
 - [x] 3.1 `docs/wiki/` pages and the sync workflow; CONTRIBUTING, README, AGENTS.md
-- [ ] 3.2 Archive this change as the last commit
+- [x] 3.2 Archive this change as the last commit

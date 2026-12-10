@@ -38,4 +38,4 @@ and an extensive Wiki explaining how the project works.
 - Supersedes: -
 - PRs: -
 - Source: -
-- Status: open
+- Status: shipped
