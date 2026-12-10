@@ -21,6 +21,8 @@ aura run --dry-run       # print the brief JSON instead
 aura manifesto           # print the AURA Protocol manifesto
 ```
 
+Without a global install, prefix each command with `npx openaura`, for example `npx openaura run`.
+
 ## Pages
 
 - [[Architecture]]: how the pipeline works and how two languages stay identical
