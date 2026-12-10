@@ -14,6 +14,9 @@
 <a href="./LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-3b82f6.svg"></a>
 <a href="https://pypi.org/project/open-aura/"><img alt="Install" src="https://img.shields.io/badge/pip%20install-open--aura-3b82f6?logo=pypi&logoColor=white"></a>
 <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3b82f6?logo=python&logoColor=white">
+<a href="https://www.npmjs.com/package/openaura"><img alt="Install" src="https://img.shields.io/badge/npm%20install-openaura-3b82f6?logo=npm&logoColor=white"></a>
+<img alt="Node 22.12+" src="https://img.shields.io/badge/node-22.12%2B-3b82f6?logo=nodedotjs&logoColor=white">
+<img alt="TypeScript 5, 6 and 7" src="https://img.shields.io/badge/typescript-5%20%7C%206%20%7C%207-3b82f6?logo=typescript&logoColor=white">
 <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg"></a>
@@ -21,6 +24,7 @@
 <a href="https://codecov.io/gh/pradelgorithm/openaura"><img alt="Coverage" src="https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg"></a>
 <a href="https://docs.astral.sh/ruff/"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230?logo=ruff"></a>
 <a href="http://mypy-lang.org/"><img alt="Checked with mypy" src="https://img.shields.io/badge/mypy-strict-blue"></a>
+<a href="https://biomejs.dev/"><img alt="Biome" src="https://img.shields.io/badge/lint-biome-60a5fa?logo=biome&logoColor=white"></a>
 <a href="https://coderabbit.ai"><img alt="CodeRabbit" src="https://img.shields.io/badge/CodeRabbit-reviewed-ff69b4"></a>
 <a href="./SECURITY.md"><img alt="Security Policy" src="https://img.shields.io/badge/security-policy-3b82f6.svg"></a>
 
