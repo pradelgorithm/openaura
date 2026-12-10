@@ -25,4 +25,4 @@
 - [x] 5.1 CI on uv (3.12–3.15), package smoke test from the sdist, OpenSpec validate; every action re-pinned
 - [x] 5.2 Release builds with uv; Dependabot for uv, npm, github-actions
 - [x] 5.3 AGENTS.md, CONTRIBUTING.md, README.md, SECURITY.md, PR template, `.coderabbit.yaml`
-- [ ] 5.4 Archive this change as the last commit
+- [x] 5.4 Archive this change as the last commit

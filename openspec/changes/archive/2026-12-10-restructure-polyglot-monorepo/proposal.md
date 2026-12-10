@@ -59,4 +59,4 @@ Reading the code for this surfaced two bugs that the port would otherwise copy:
 - Supersedes: -
 - PRs: -
 - Source: ~/.claude/plans/moonlit-beaming-pebble.md
-- Status: open
+- Status: shipped
