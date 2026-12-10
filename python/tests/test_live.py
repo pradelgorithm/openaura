@@ -163,7 +163,9 @@ def _norm(name: str) -> str:
 
 
 @pytest.mark.parametrize("model", MODELS)
-async def test_full_pipeline_on_synthetic_signals(model: str, tmp_path: Path) -> None:
+async def test_full_pipeline_on_synthetic_signals(
+    model: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     seed = int(os.environ.get("AURA_LIVE_SEED", random.randrange(1 << 30)))
     payloads, known_urls = _synthetic_github(random.Random(seed), datetime.now(UTC))
     (tmp_path / "aura.md").write_text(
@@ -195,7 +197,8 @@ async def test_full_pipeline_on_synthetic_signals(model: str, tmp_path: Path) ->
     cited |= {str(link.url) for risk in brief.risks_and_blockers for link in risk.evidence}
     print(
         f"\n[{model}] seed={seed} kpis={[s.name for s in brief.kpi_scorecard.scores]} "
-        f"risks={len(brief.risks_and_blockers)} cited={len(cited)} confidence={brief.confidence}"
+        f"risks={len(brief.risks_and_blockers)} cited={len(cited)} confidence={brief.confidence} "
+        f"gatherer={'fallback' if 'agent gatherer failed' in caplog.text else 'agent'}"
     )
 
     assert brief.executive_summary.strip()
