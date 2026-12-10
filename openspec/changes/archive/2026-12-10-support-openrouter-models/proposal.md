@@ -35,4 +35,4 @@ produce a brief that cites only real evidence.
 - Supersedes: -
 - PRs: #20
 - Source: ~/.claude/plans/moonlit-beaming-pebble.md
-- Status: open
+- Status: shipped

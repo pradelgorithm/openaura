@@ -7,4 +7,4 @@
 
 ## 3. Housekeeping
 - [x] 3.1 npm name `openaura` in `openspec/config.yaml`
-- [ ] 3.2 Archive this change as the last commit
+- [x] 3.2 Archive this change as the last commit
