@@ -1,0 +1,5 @@
+project: gemini
+model: "google:gemini-4-neon"
+signals:
+  github:
+    repo: acme/app

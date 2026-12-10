@@ -64,8 +64,8 @@ class AuraConfig(BaseModel):
     model: str = Field(
         default="anthropic:claude-sonnet-5-5",
         description=(
-            "Model as 'provider:name', e.g. 'anthropic:claude-sonnet-5-5' "
-            "or 'openai:gpt-5.2'. Bare names default to Anthropic."
+            "Model as 'provider:name', e.g. 'anthropic:claude-sonnet-5-5', "
+            "'openai:gpt-6.2-sol' or 'google:gemini-4-neon'. Bare names default to Anthropic."
         ),
     )
     signals: SignalsConfig

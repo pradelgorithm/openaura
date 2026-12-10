@@ -1,7 +1,7 @@
 project: "Acme Platform"
 trigger: both
 schedule: monday-9am
-model: "openai:gpt-5.2"
+model: "openai:gpt-6.2-sol"
 signals:
   github:
     repo: acme/app

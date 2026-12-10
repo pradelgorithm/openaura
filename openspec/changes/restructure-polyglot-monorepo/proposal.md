@@ -25,7 +25,9 @@ Reading the code for this surfaced two bugs that the port would otherwise copy:
 - **Dependencies.** Every runtime and dev dependency to its latest release; uv replaces pip for development
   and CI; every GitHub Action re-pinned to its latest release SHA; Dependabot watches `uv`, `npm` and
   `github-actions`.
-- **Default model.** `anthropic:claude-sonnet-4-6` → `anthropic:claude-sonnet-5-5`.
+- **Models.** Default `anthropic:claude-sonnet-4-6` → `anthropic:claude-sonnet-5-5`; the OpenAI example
+  moves to `openai:gpt-6.2-sol`. **Google Gemini** becomes the third provider (`google:` prefix, `GOOGLE_API_KEY`),
+  example `google:gemini-4-neon`. With Pydantic AI 2, `openai:` calls OpenAI's Responses API instead of Chat Completions.
 - **Connectors.** GitHub moves to REST API version `2026-03-10` (reads `assignees`, since `assignee` is
   gone) and filters closed issues by `closed_at`. Azure DevOps stays on `api-version=7.1`; docs ask for an
   organization-scoped PAT, since global PATs are being retired.
@@ -49,7 +51,8 @@ Reading the code for this surfaced two bugs that the port would otherwise copy:
 - `.github/workflows/{ci,release,codeql,scorecard}.yml`, `.github/dependabot.yml`, `.coderabbit.yaml`,
   the PR template, AGENTS.md, CONTRIBUTING.md, README.md, SECURITY.md.
 - Users: `pip install open-aura` is unchanged; Python 3.11 is no longer supported; the default model
-  changes; `files('openaura.templates')` (the CI starter workflows) keeps working.
+  changes; `files('openaura.templates')` (the CI starter workflows) keeps working; the starter workflows
+  also pass `GOOGLE_API_KEY`; the install gains Google's `google-genai` SDK (Apache-2.0).
 
 ## Related
 - Follows: -

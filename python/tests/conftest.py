@@ -66,6 +66,7 @@ def test_env() -> dict[str, str]:
     return {
         "ANTHROPIC_API_KEY": "sk-test",
         "OPENAI_API_KEY": "sk-test",
+        "GOOGLE_API_KEY": "gm-test",
         "GITHUB_TOKEN": "ghp-test",
         "AZURE_DEVOPS_ORG": "acme",
         "AZURE_DEVOPS_PROJECT": "demo",

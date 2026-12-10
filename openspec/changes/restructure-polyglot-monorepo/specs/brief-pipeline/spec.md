@@ -27,3 +27,16 @@ SHALL fail on an undefined variable instead of rendering a blank.
 #### Scenario: A PR title with markup
 - **WHEN** a finding contains `<b>&</b>`
 - **THEN** the brief contains `&lt;b&gt;&amp;&lt;/b&gt;`
+
+### Requirement: Supported model providers
+The `model` setting SHALL accept `anthropic:`, `openai:` and `google:` (Gemini Developer API) model strings,
+and a bare model name SHALL mean Anthropic. `aura validate` SHALL require `ANTHROPIC_API_KEY`,
+`OPENAI_API_KEY` or `GOOGLE_API_KEY` respectively.
+
+#### Scenario: A Gemini model without its key
+- **WHEN** the config sets `model: "google:gemini-4-neon"` and `GOOGLE_API_KEY` is unset
+- **THEN** `aura validate` exits with the config error code and names `GOOGLE_API_KEY`
+
+#### Scenario: A bare model name
+- **WHEN** the config sets `model: "claude-sonnet-5-5"`
+- **THEN** the agents run on `anthropic:claude-sonnet-5-5`

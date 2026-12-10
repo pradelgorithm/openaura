@@ -226,7 +226,8 @@ Create `aura.config.yml` at the root of your repo:
 project: "my-project"
 trigger: weekly           # or on-merge / both
 model: "anthropic:claude-sonnet-5-5"
-# model: "openai:gpt-5.2"
+# model: "openai:gpt-6.2-sol"
+# model: "google:gemini-4-neon"
 signals:
   github:
     repo: "your-org/your-repo"
@@ -254,6 +255,7 @@ In your repo's **Settings → Secrets and variables → Actions**, add:
 
 - `ANTHROPIC_API_KEY` when `model` starts with `anthropic:`
 - `OPENAI_API_KEY` when `model` starts with `openai:`
+- `GOOGLE_API_KEY` when `model` starts with `google:` (Gemini API key from Google AI Studio)
 
 `GITHUB_TOKEN` is provided automatically by Actions. If you use a personal token instead,
 a fine-grained token with read-only **Pull requests**, **Issues** and **Contents** access is

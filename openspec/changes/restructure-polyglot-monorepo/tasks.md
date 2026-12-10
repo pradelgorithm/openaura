@@ -17,6 +17,7 @@
 ## 4. Upgrades and fixes
 - [x] 4.1 Every Python dependency to latest; Python 3.12+; uv dependency group and `uv.lock`; version 0.2.0
 - [x] 4.2 Default model `anthropic:claude-sonnet-5-5`
+- [x] 4.5 Gemini provider (`google:`, `GOOGLE_API_KEY`) and current OpenAI / Gemini examples
 - [x] 4.3 GitHub API `2026-03-10`, `assignees`, closed-issue filter by `closed_at`
 - [x] 4.4 On-merge window from the configured folder and brief filename date
 

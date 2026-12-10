@@ -78,13 +78,15 @@ the variable names.
 |---|---|
 | Anthropic models | `ANTHROPIC_API_KEY` |
 | OpenAI models | `OPENAI_API_KEY` |
+| Google Gemini models | `GOOGLE_API_KEY` |
 | GitHub connector | `GITHUB_TOKEN` |
 | Azure DevOps org | `AZURE_DEVOPS_ORG` |
 | Azure DevOps project | `AZURE_DEVOPS_PROJECT` |
 | Azure DevOps token | `AZURE_DEVOPS_TOKEN` |
 
-Model strings beginning with `anthropic:` require `ANTHROPIC_API_KEY`. Model strings
-beginning with `openai:` require `OPENAI_API_KEY`.
+Model strings beginning with `anthropic:` require `ANTHROPIC_API_KEY`, `openai:` (for example
+`openai:gpt-6.2-sol`) requires `OPENAI_API_KEY`, and `google:` (for example `google:gemini-4-neon`)
+requires `GOOGLE_API_KEY`.
 
 Token scopes: a GitHub fine-grained token needs read-only **Pull requests**, **Issues** and
 **Contents**. An Azure DevOps token should be an organization-scoped personal access token with
@@ -124,6 +126,7 @@ Install OpenAURA in a workflow with pip:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
 ```
 
 The repository includes starter workflow templates for weekly, on-merge, and combined

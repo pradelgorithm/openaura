@@ -52,9 +52,15 @@ def test_required_env_vars_includes_configured_tokens():
 
 
 def test_required_env_vars_switches_to_openai_for_openai_models():
-    config = _config().model_copy(update={"model": "openai:gpt-5.2"})
+    config = _config().model_copy(update={"model": "openai:gpt-6.2-sol"})
 
     assert cli._required_env_vars(config) == ["OPENAI_API_KEY", "GITHUB_TOKEN"]
+
+
+def test_required_env_vars_uses_google_key_for_gemini_models():
+    config = _config().model_copy(update={"model": "google:gemini-4-neon"})
+
+    assert cli._required_env_vars(config) == ["GOOGLE_API_KEY", "GITHUB_TOKEN"]
 
 
 def test_validate_command_reports_missing_config(tmp_path):
