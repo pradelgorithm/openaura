@@ -20,7 +20,7 @@ env:
 
 jobs:
   python:
-    name: Python ${{ matrix.python-version }}
+    name: Lint, type-check, test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -76,7 +76,7 @@ jobs:
           uv run --locked pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
 
   python-package:
-    name: Python package check
+    name: Package deploy check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
