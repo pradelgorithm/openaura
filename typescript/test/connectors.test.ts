@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AzureDevOpsConnector } from "../src/connectors/azuredevops.js";
-import { ConnectorError, redact, requireHttps } from "../src/connectors/base.js";
+import { ConnectorError, httpRequest, redact, requireHttps } from "../src/connectors/base.js";
 import { GitHubConnector } from "../src/connectors/github.js";
 import { AzureDevOpsConfig, GitHubConfig } from "../src/models.js";
 import { SHARED_DIR } from "../src/shared.js";
@@ -60,6 +60,25 @@ describe("degradation", () => {
     const signals = await connector.fetchSafely(new Date("2026-04-16T00:00:00Z"));
     expect(signals.error_message).toContain("401");
     expect(JSON.stringify(signals)).not.toContain("ghp_secret");
+  });
+
+  it("follows pagination links only on the API host", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response("[]", { headers: { link: '<http://evil.example/p2>; rel="next"' } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const connector = new GitHubConnector(GitHubConfig.parse({ repo: "a/b" }), "ghp_secret");
+    await connector.fetch(new Date("2026-04-16T00:00:00Z"));
+    const urls = fetchMock.mock.calls.map((call: unknown[]) => String(call[0]));
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.every((u) => u.startsWith("https://api.github.com/"))).toBe(true);
+  });
+
+  it("never follows redirects", async () => {
+    const fetchMock = vi.fn(async (_url: URL, _init: RequestInit) => new Response("[]"));
+    vi.stubGlobal("fetch", fetchMock);
+    await httpRequest("GET", "https://api.github.com/x", { headers: {} });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ redirect: "error" });
   });
 
   it("requires tokens and https", () => {

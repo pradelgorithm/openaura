@@ -27,7 +27,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          py=$(grep -m1 '^version = ' python/pyproject.toml | cut -d'"' -f2)
+          py=$(sed -nE 's/^__version__ = "([^"]+)".*/\1/p' python/openaura/__init__.py)
           js=$(node -p "require('./typescript/package.json').version")
           if [ "$TAG" != "v$py" ] || [ "$TAG" != "v$js" ]; then
             echo "::error::release $TAG does not match PyPI $py / npm $js"

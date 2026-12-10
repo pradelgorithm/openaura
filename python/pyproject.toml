@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open-aura"
-version = "0.2.0"
+dynamic = ["version"]  # from openaura/__init__.py, bumped by release-please
 description = "Agentic Updates, Reviews, and Accountability — CI-native weekly project briefs powered by Pydantic AI."
 readme = "PYPI.md"
 requires-python = ">=3.12"
@@ -58,6 +58,9 @@ Source = "https://github.com/pradelgorithm/openaura"
 [project.scripts]
 aura = "openaura.main:app"
 
+[tool.hatch.version]
+path = "openaura/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["openaura"]
 exclude = ["openaura/_shared/cases", "openaura/_shared/fixtures"]  # test data stays in the sdist
@@ -80,6 +83,8 @@ include = ["openaura", "tests", "PYPI.md", "LICENSE", "NOTICE", "pyproject.toml"
 [tool.uv]
 # Supply-chain cooldown: resolve only package versions published at least 7 days ago.
 exclude-newer = "7 days"
+# The version is read from __init__.py, so a bump there must reinstall the editable package.
+cache-keys = [{ file = "pyproject.toml" }, { file = "openaura/__init__.py" }]
 
 [tool.ruff]
 line-length = 100
