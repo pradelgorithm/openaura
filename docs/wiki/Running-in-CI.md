@@ -1,0 +1,52 @@
+# Running in CI
+
+The brief is meant to be generated and committed by CI. The job needs `contents: write` only to commit
+the brief back; everything else is read-only.
+
+## GitHub Actions (Python)
+
+Starter workflows ship inside the Python package (`weekly`, `on-merge`, `both`) and for Azure Pipelines:
+
+```bash
+python -c "from importlib.resources import files; import shutil; shutil.copy(files('openaura.templates') / 'github-actions.yml', '.github/workflows/aura.yml')"
+```
+
+## GitHub Actions (Node)
+
+```yaml
+name: AURA Weekly Brief
+on:
+  schedule:
+    - cron: "0 17 * * 5"   # Fridays 17:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aura:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # commit the brief back
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npx --yes openaura run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - run: |
+          git config user.name "aura-bot"
+          git config user.email "aura@users.noreply.github.com"
+          git add aura-docs/
+          git diff --staged --quiet || git commit -m "docs(aura): weekly brief $(date +%Y-%m-%d)"
+          git push
+```
+
+Pin actions to commit SHAs in production workflows, and only pass the model key your `model` needs.
+
+## On-merge briefs
+
+Run `aura run --trigger on-merge` (or set `AURA_TRIGGER=on-merge`) from a workflow on pushes to your
+main branch. The window starts at the newest brief already in the output folder, so consecutive runs
+never overlap by more than a day and never leave gaps.

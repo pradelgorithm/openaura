@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open-aura"
-version = "0.2.0"
+dynamic = ["version"]  # from openaura/__init__.py, bumped by release-please
 description = "Agentic Updates, Reviews, and Accountability — CI-native weekly project briefs powered by Pydantic AI."
 readme = "PYPI.md"
 requires-python = ">=3.12"
@@ -57,6 +57,9 @@ Source = "https://github.com/pradelgorithm/openaura"
 
 [project.scripts]
 aura = "openaura.main:app"
+
+[tool.hatch.version]
+path = "openaura/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["openaura"]

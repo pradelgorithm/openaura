@@ -13,6 +13,8 @@ signals. The repo holds one folder per language implementation plus a shared con
 - `shared/`: prompts (`shared/prompts/`), the Liquid brief template, JSON schemas, recorded API
   fixtures and golden cases (`shared/cases/`) that every implementation must pass. No code.
 - `openspec/`: specs and change proposals. Every plan is a change here (`pnpm openspec …`).
+- `docs/wiki/`: the GitHub Wiki's source; a workflow mirrors it on merge. Update it when behavior,
+  configuration, CI or the release process changes.
 
 ## Setup Commands
 

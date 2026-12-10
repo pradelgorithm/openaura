@@ -64,14 +64,12 @@ read the relative `exclude-newer` setting and rewrites `uv.lock` without the coo
 
 ## Releasing
 
-Merging to `main` never publishes anything. To release:
-
-1. Open a PR that bumps the version in `python/pyproject.toml` and `typescript/package.json`
-   (they must match) and runs `uv lock` in `python/` (uv 0.11.8 or newer).
-2. After it merges, create a **GitHub Release** with tag `vX.Y.Z` on `main` and generated notes.
-3. The release workflow checks the tag against both versions and builds; approve the `pypi`
-   and `npm` deployments under **Actions** when asked. Sigstore-signed distributions are then
-   attached to the release.
+Merging to `main` never publishes anything. release-please keeps a release PR open that bumps
+both package versions (`python/openaura/__init__.py`, `typescript/package.json`) and
+`CHANGELOG.md` from Conventional Commit titles. Merging it creates a **draft** GitHub Release;
+publishing that draft starts the release workflow, which waits for your approval of the `pypi`
+and `npm` deployments. Full walkthrough: the [Releasing](https://github.com/pradelgorithm/openaura/wiki/Releasing)
+wiki page.
 
 ## Commit style
 

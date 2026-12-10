@@ -1,0 +1,42 @@
+name: Wiki
+
+# docs/wiki/ is the source of truth (reviewed in PRs); this mirrors it to the GitHub Wiki.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push to the repository's wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mirror docs/wiki to the GitHub Wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          if ! git ls-remote "$remote" >/dev/null 2>&1; then
+            echo "::warning::The wiki has no first page yet; create it once in the GitHub UI, then re-run."
+            exit 0
+          fi
+          git clone --quiet --depth 1 "$remote" "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "Wiki already up to date."; exit 0; }
+          git commit --quiet -m "docs: sync from ${GITHUB_SHA}"
+          git push --quiet origin HEAD

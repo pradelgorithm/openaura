@@ -316,6 +316,8 @@ The repository holds one folder per language plus a shared contract:
   agent system prompt. Read this before contributing.
 - [`shared/prompts/aura.md.example`](shared/prompts/aura.md.example) —
   user-editable project context template.
+- [Wiki](https://github.com/pradelgorithm/openaura/wiki) — architecture, configuration, CI, development,
+  releasing, security and repository rules (source: [`docs/wiki/`](docs/wiki)).
 - [`MANIFESTO.md`](MANIFESTO.md) — the AURA Protocol: 10 rules for accurate repo updates.
 - [`AGENTS.md`](AGENTS.md) — coding-agent setup, checks, security, and human-review rules.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — developer setup and PR expectations.
