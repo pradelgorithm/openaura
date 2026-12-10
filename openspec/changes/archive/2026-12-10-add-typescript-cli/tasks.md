@@ -13,4 +13,4 @@
 - [x] 3.2 npm release job with provenance (the first publish is manual, tracked in the PR)
 - [x] 3.3 README, AGENTS.md, CONTRIBUTING.md
 - [x] 3.4 Live run on OpenRouter through the TypeScript CLI
-- [ ] 3.5 Archive this change as the last commit
+- [x] 3.5 Archive this change as the last commit

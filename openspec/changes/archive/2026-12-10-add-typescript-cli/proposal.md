@@ -42,4 +42,4 @@ template and the test cases instead of copying them. The npm name `openaura` is 
 - Supersedes: -
 - PRs: -
 - Source: ~/.claude/plans/moonlit-beaming-pebble.md
-- Status: open
+- Status: shipped
