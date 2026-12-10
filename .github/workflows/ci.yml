@@ -123,6 +123,33 @@ jobs:
       - name: Vitest (includes the shared/ golden cases)
         run: pnpm -C typescript exec vitest run --coverage
 
+  typescript-compat:
+    name: Build with TypeScript ${{ matrix.typescript }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The pinned 7.x compiler runs in the `typescript` job above. These keep the CLI building
+        # with the 5.x and 6.x compilers too (the newest release of each line).
+        typescript: ["5.9.3", "6.0.3"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install TypeScript ${{ matrix.typescript }} beside the project
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/ts" "typescript@${{ matrix.typescript }}"
+      - name: Type-check and build with it
+        working-directory: typescript
+        run: |
+          tsc="$RUNNER_TEMP/ts/node_modules/typescript/bin/tsc"
+          node "$tsc" --version
+          node "$tsc" --noEmit -p tsconfig.json
+          node "$tsc" -p tsconfig.build.json --outDir "$RUNNER_TEMP/dist"
+
   npm-package:
     name: npm package check
     runs-on: ubuntu-latest

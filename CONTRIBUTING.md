@@ -44,7 +44,9 @@ uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --
 ```
 
 For the TypeScript package, from `typescript/`: `pnpm run check` (Biome + `tsc`) and
-`pnpm exec vitest run --coverage`.
+`pnpm exec vitest run --coverage`. The source must also build with TypeScript 5.x and 6.x, not
+only the pinned 7.x: avoid syntax and compiler options newer than TypeScript 5.9. CI checks both
+(the `typescript-compat` job).
 
 When you change a model, a prompt or the template on purpose, regenerate the shared golden
 files with `AURA_UPDATE_SHARED=1 uv run pytest` and review the diff. From the repo root,

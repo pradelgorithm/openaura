@@ -26,6 +26,8 @@ already has. The product README lives in the
 - A model key: Anthropic, OpenAI, Google Gemini, or one OpenRouter key for any of them
 - At least one signal source: GitHub or Azure DevOps
 
+The source builds with TypeScript 5.x, 6.x and 7.x; CI type-checks and builds it with each.
+
 ## Installation
 
 ```bash
