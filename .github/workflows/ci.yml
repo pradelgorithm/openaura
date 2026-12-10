@@ -103,6 +103,53 @@ jobs:
           name: dist-${{ github.sha }}
           path: dist/
 
+  typescript:
+    name: TypeScript (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Biome and tsc
+        run: pnpm -C typescript run check
+      - name: Vitest (includes the shared/ golden cases)
+        run: pnpm -C typescript exec vitest run --coverage
+
+  npm-package:
+    name: npm package check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: PyPI and npm versions match
+        run: |
+          py=$(grep -m1 '^version = ' python/pyproject.toml | cut -d'"' -f2)
+          js=$(node -p "require('./typescript/package.json').version")
+          test "$py" = "$js" || { echo "::error::version mismatch: PyPI $py, npm $js"; exit 1; }
+      - name: Pack, then smoke test the tarball outside the checkout
+        run: |
+          pnpm -C typescript pack --out "$RUNNER_TEMP/openaura.tgz"
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/openaura.tgz"
+          cp aura.config.example.yml "$RUNNER_TEMP/aura.config.yml"
+          cd "$RUNNER_TEMP"
+          smoke/node_modules/.bin/aura --help
+          smoke/node_modules/.bin/aura manifesto > manifesto.md
+          test -s manifesto.md
+          GITHUB_TOKEN=x ANTHROPIC_API_KEY=x smoke/node_modules/.bin/aura validate -c aura.config.yml
+
   openspec:
     name: OpenSpec validate
     runs-on: ubuntu-latest

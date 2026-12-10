@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-10
+goal: The `aura` CLI ships on npm as `openaura`, behaves like the Python CLI, and proves it by passing the same shared golden cases.
+affected_areas:
+  - cli
+  - repo-layout
+  - shared-contract

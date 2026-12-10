@@ -141,7 +141,7 @@ class GitHubConnector(Connector):
             signal_set.commits.append(
                 Commit(
                     sha=commit["sha"][:7],
-                    message=(commit_info.get("message") or "").splitlines()[0][:280],
+                    message=((commit_info.get("message") or "").splitlines() or [""])[0][:280],
                     author=author,
                     timestamp=datetime.fromisoformat(ts.replace("Z", "+00:00")),
                     url=commit["html_url"],

@@ -28,7 +28,8 @@
 
 <p>
 <a href="https://openaura.org/">Website</a> ·
-<code>pip install open-aura</code>
+<code>pip install open-aura</code> ·
+<code>npm install -g openaura</code>
 </p>
 
 <br>
@@ -218,6 +219,12 @@ OpenAURA supports Python 3.12 and newer. The CI matrix currently verifies Python
 pip install open-aura
 ```
 
+Or, on Node.js 22.12+, the TypeScript build: same config, same prompts, same output.
+
+```bash
+npm install -g openaura      # or: npx openaura run
+```
+
 ### 2. Configure
 
 Create `aura.config.yml` at the root of your repo:
@@ -299,6 +306,7 @@ The repository holds one folder per language plus a shared contract:
 | Folder | What it holds |
 |---|---|
 | `python/` | The `open-aura` PyPI package, its tests and `uv.lock` |
+| `typescript/` | The `openaura` npm package (same CLI on the Vercel AI SDK) and its tests |
 | `shared/` | Prompts, the brief template (Liquid), JSON schemas, API fixtures and golden cases every implementation must pass |
 | `openspec/` | Specs and change proposals (`pnpm openspec …`) |
 

@@ -44,10 +44,10 @@ class Connector(ABC):
 
 def _redact(message: str) -> str:
     """Remove anything that could leak a bearer token from an error message."""
-    # Strip Authorization header values and Basic/Bearer tokens.
-    message = re.sub(r"(?i)(authorization[:=]\s*)\S+", r"\1***", message)
+    # Bearer/Basic first: on "Authorization: Bearer <t>" the header rule only hides "Bearer".
     message = re.sub(r"(?i)(bearer\s+)\S+", r"\1***", message)
     message = re.sub(r"(?i)(basic\s+)\S+", r"\1***", message)
+    message = re.sub(r"(?i)(authorization[:=]\s*)\S+", r"\1***", message)
     return message[:500]
 
 

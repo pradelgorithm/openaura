@@ -33,3 +33,9 @@ build/
 
 # Node
 node_modules/
+
+# TypeScript package
+typescript/dist/
+typescript/_shared/
+typescript/coverage/
+*.tgz

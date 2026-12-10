@@ -58,6 +58,31 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
+  publish-npm:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/openaura
+    permissions:
+      contents: read
+      id-token: write       # npm trusted publishing (OIDC) and provenance, no NPM_TOKEN
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches the package version
+        run: test "v$(node -p "require('./typescript/package.json').version")" = "$GITHUB_REF_NAME"
+      - run: pnpm -C typescript run check && pnpm -C typescript exec vitest run
+      - name: Publish
+        working-directory: typescript
+        run: npm publish --provenance --access public
+
   github-release:
     name: Create signed GitHub Release
     needs: [build, publish-pypi]
