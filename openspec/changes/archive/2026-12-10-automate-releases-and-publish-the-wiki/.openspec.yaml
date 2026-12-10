@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Releases are prepared by a reviewed release PR and documented end to end in a Wiki that is generated from the repository.
+affected_areas:
+  - repo-layout

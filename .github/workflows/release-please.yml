@@ -1,0 +1,27 @@
+name: Release PR
+
+# Keeps a "release PR" open that bumps both package versions and CHANGELOG.md from the
+# Conventional Commits merged to main. Merging it only drafts a GitHub Release; nothing is
+# published until a maintainer publishes that draft and approves the deployments (release.yml).
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # release branch, draft release and its tag
+      pull-requests: write   # open / update the release PR
+      issues: write          # release PR labels
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

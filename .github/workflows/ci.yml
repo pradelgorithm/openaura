@@ -183,7 +183,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: PyPI and npm versions match
         run: |
-          py=$(grep -m1 '^version = ' python/pyproject.toml | cut -d'"' -f2)
+          py=$(sed -nE 's/^__version__ = "([^"]+)".*/\1/p' python/openaura/__init__.py)
           js=$(node -p "require('./typescript/package.json').version")
           test "$py" = "$js" || { echo "::error::version mismatch: PyPI $py, npm $js"; exit 1; }
       - name: Pack, then smoke test the tarball outside the checkout

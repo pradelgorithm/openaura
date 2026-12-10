@@ -49,6 +49,7 @@ export class GitHubConnector {
       if (!Array.isArray(page)) break;
       results.push(...page);
       url = nextLink(response.headers.get("link"));
+      if (url && !url.startsWith(`${this.baseUrl}/`)) url = null; // never send the token to a host the Link header picked
       query = undefined; // subsequent URLs already contain cursor params
     }
     return results;

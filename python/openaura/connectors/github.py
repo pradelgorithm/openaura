@@ -70,6 +70,8 @@ class GitHubConnector(Connector):
                 break
             results.extend(page)
             url = _next_link(response.headers.get("link"))
+            if url and not url.startswith(f"{self.base_url}/"):
+                url = None  # never send the token to a host the Link header picked
             query = None  # subsequent URLs already contain cursor params
             pages += 1
         return results

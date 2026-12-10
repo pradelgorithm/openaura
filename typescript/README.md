@@ -11,8 +11,8 @@
 
 OpenAURA is a CI-native CLI that turns a week of delivery signals (merged PRs, closed issues,
 commits, blockers, releases, pipelines, sprints) into an evidence-based project brief, and writes it
-as markdown into `aura-docs/`. Every claim in the brief links to the signal it came from; missing data
-is reported as missing, never invented.
+as markdown into `aura-docs/`. The agents are instructed to link every claim to the signal it came from
+and to report missing data as missing, never invented.
 
 This is the TypeScript build of OpenAURA. It reads the same `aura.config.yml`, uses the same prompts and
 template, and passes the same golden tests as the Python package
@@ -105,6 +105,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write      # commit the brief back
+      pull-requests: read  # GitHub connector
+      issues: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -117,7 +119,7 @@ jobs:
       - run: |
           git config user.name "aura-bot"
           git config user.email "aura@users.noreply.github.com"
-          git add aura-docs/
+          git add aura-docs/   # your output.folder
           git diff --staged --quiet || git commit -m "docs(aura): weekly brief $(date +%Y-%m-%d)"
           git push
 ```

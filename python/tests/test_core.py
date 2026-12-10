@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import importlib.metadata
+
+import openaura
 from openaura.agents._core import model_api_key_env_var, model_id
 
 
@@ -15,3 +18,7 @@ def test_model_api_key_env_var_for_supported_providers():
     assert model_api_key_env_var("google:gemini-4-neon") == "GOOGLE_API_KEY"
     assert model_api_key_env_var("openrouter:anthropic/claude-sonnet-5.5") == "OPENROUTER_API_KEY"
     assert model_api_key_env_var("ollama:llama3.2") is None
+
+
+def test_version_has_a_single_source():
+    assert openaura.__version__ == importlib.metadata.version("open-aura")

@@ -92,3 +92,20 @@ def test_redact_hides_tokens_after_the_authorization_scheme():
     assert "abc123" not in redacted
     assert "xyz" not in redacted
     assert "raw" not in redacted
+
+
+@pytest.mark.asyncio
+async def test_github_pagination_stays_on_the_api_host():
+    config = GitHubConfig(repo="o/r")
+    with respx.mock(assert_all_called=False) as respx_mock:
+        respx_mock.get("https://api.github.com/repos/o/r/pulls").mock(
+            return_value=httpx.Response(
+                200, json=[{"n": 1}], headers={"link": '<http://evil.example/p2>; rel="next"'}
+            )
+        )
+        evil = respx_mock.get(url__startswith="http://evil.example/")
+        async with httpx.AsyncClient(timeout=5) as client:
+            connector = GitHubConnector(client, config, token="ghp_test")
+            pages = await connector._paginate("/repos/o/r/pulls")
+    assert pages == [{"n": 1}]
+    assert not evil.called
