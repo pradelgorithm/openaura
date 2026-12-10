@@ -10,4 +10,4 @@
 ## 3. Attribution and docs
 - [x] 3.1 NOTICE in root, sdist, wheel and npm package; CI copy check; README license section
 - [x] 3.2 CONTRIBUTING (dependencies, releasing), SECURITY, AGENTS.md; CodeRabbit config cleanup
-- [ ] 3.3 Archive this change as the last commit
+- [x] 3.3 Archive this change as the last commit
