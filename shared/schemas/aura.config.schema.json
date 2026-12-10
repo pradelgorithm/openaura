@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "AzureDevOpsConfig": {
+      "properties": {
+        "org_env": {
+          "default": "AZURE_DEVOPS_ORG",
+          "title": "Org Env",
+          "type": "string"
+        },
+        "project_env": {
+          "default": "AZURE_DEVOPS_PROJECT",
+          "title": "Project Env",
+          "type": "string"
+        },
+        "repos": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Repos",
+          "type": "array"
+        },
+        "team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Team"
+        },
+        "token_env": {
+          "default": "AZURE_DEVOPS_TOKEN",
+          "title": "Token Env",
+          "type": "string"
+        }
+      },
+      "title": "AzureDevOpsConfig",
+      "type": "object"
+    },
+    "GitHubConfig": {
+      "properties": {
+        "default_branch": {
+          "default": "main",
+          "title": "Default Branch",
+          "type": "string"
+        },
+        "repo": {
+          "description": "Owner/repo slug, e.g. 'openaura/openaura'.",
+          "title": "Repo",
+          "type": "string"
+        },
+        "token_env": {
+          "default": "GITHUB_TOKEN",
+          "title": "Token Env",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "title": "GitHubConfig",
+      "type": "object"
+    },
+    "OutputConfig": {
+      "description": "v0.1 output: a markdown brief committed to the repo under ``folder``.",
+      "properties": {
+        "folder": {
+          "default": "aura-docs",
+          "title": "Folder",
+          "type": "string"
+        }
+      },
+      "title": "OutputConfig",
+      "type": "object"
+    },
+    "SignalsConfig": {
+      "properties": {
+        "azuredevops": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AzureDevOpsConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "github": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitHubConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "SignalsConfig",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "custom_kpis": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Custom Kpis",
+      "type": "array"
+    },
+    "kpis": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Kpis",
+      "type": "array"
+    },
+    "model": {
+      "default": "anthropic:claude-sonnet-5-5",
+      "description": "Model as 'provider:name', e.g. 'anthropic:claude-sonnet-5-5', 'openai:gpt-6.2-sol' or 'google:gemini-4-neon'. Bare names default to Anthropic.",
+      "title": "Model",
+      "type": "string"
+    },
+    "output": {
+      "$ref": "#/$defs/OutputConfig"
+    },
+    "project": {
+      "title": "Project",
+      "type": "string"
+    },
+    "schedule": {
+      "default": "friday-5pm",
+      "title": "Schedule",
+      "type": "string"
+    },
+    "signals": {
+      "$ref": "#/$defs/SignalsConfig"
+    },
+    "trigger": {
+      "default": "weekly",
+      "enum": [
+        "weekly",
+        "on-merge",
+        "both"
+      ],
+      "title": "Trigger",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project",
+    "signals"
+  ],
+  "title": "AuraConfig",
+  "type": "object"
+}

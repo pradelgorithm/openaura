@@ -13,7 +13,7 @@
 
 <a href="./LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-3b82f6.svg"></a>
 <a href="https://pypi.org/project/open-aura/"><img alt="Install" src="https://img.shields.io/badge/pip%20install-open--aura-3b82f6?logo=pypi&logoColor=white"></a>
-<img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3b82f6?logo=python&logoColor=white">
+<img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3b82f6?logo=python&logoColor=white">
 <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg"></a>
@@ -211,8 +211,8 @@ outruns manual reporting.
 
 ### 1. Install
 
-OpenAURA supports Python 3.11 and newer. The CI matrix currently verifies Python
-3.11, 3.12, 3.13, and 3.14.
+OpenAURA supports Python 3.12 and newer. The CI matrix currently verifies Python
+3.12, 3.13, 3.14, and 3.15. (Python 3.11 users get the 0.1.x releases.)
 
 ```bash
 pip install open-aura
@@ -225,8 +225,10 @@ Create `aura.config.yml` at the root of your repo:
 ```yaml
 project: "my-project"
 trigger: weekly           # or on-merge / both
-model: "anthropic:claude-sonnet-4-6"
-# model: "openai:gpt-5.2"
+model: "anthropic:claude-sonnet-5-5"
+# model: "openai:gpt-6.2-sol"
+# model: "google:gemini-4-neon"
+# model: "openrouter:anthropic/claude-sonnet-5.5"
 signals:
   github:
     repo: "your-org/your-repo"
@@ -238,7 +240,7 @@ Optionally, add `aura.md` with your project context (sprint goal, team, KPI targ
 custom rules). Copy the starter:
 
 ```bash
-python -c "from importlib.resources import files; import shutil; shutil.copy(files('openaura.instructions') / 'aura.md.example', 'aura.md')"
+python -c "from importlib.resources import files; import shutil; shutil.copy(files('openaura') / '_shared' / 'prompts' / 'aura.md.example', 'aura.md')"
 ```
 
 ### 3. Add the CI workflow
@@ -254,8 +256,13 @@ In your repo's **Settings → Secrets and variables → Actions**, add:
 
 - `ANTHROPIC_API_KEY` when `model` starts with `anthropic:`
 - `OPENAI_API_KEY` when `model` starts with `openai:`
+- `GOOGLE_API_KEY` when `model` starts with `google:` (Gemini API key from Google AI Studio)
+- `OPENROUTER_API_KEY` when `model` starts with `openrouter:` (one key for every vendor on OpenRouter)
 
-`GITHUB_TOKEN` is provided automatically by Actions.
+`GITHUB_TOKEN` is provided automatically by Actions. If you use a personal token instead,
+a fine-grained token with read-only **Pull requests**, **Issues** and **Contents** access is
+enough. For Azure DevOps, use an organization-scoped personal access token with read access to
+**Work Items**, **Code** and **Build** (Microsoft is retiring all-organization tokens).
 
 ### 5. Commit and push
 
@@ -282,18 +289,24 @@ Contributions welcome — please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first
 
 ```bash
 git clone https://github.com/pradelgorithm/openaura.git
-cd openaura
-python -m venv .venv && source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-python -m pytest
+cd openaura/python
+uv sync
+uv run pytest
 ```
+
+The repository holds one folder per language plus a shared contract:
+
+| Folder | What it holds |
+|---|---|
+| `python/` | The `open-aura` PyPI package, its tests and `uv.lock` |
+| `shared/` | Prompts, the brief template (Liquid), JSON schemas, API fixtures and golden cases every implementation must pass |
+| `openspec/` | Specs and change proposals (`pnpm openspec …`) |
 
 ## Documentation
 
-- [`openaura/instructions/aura.core.md`](openaura/instructions/aura.core.md) — locked
+- [`shared/prompts/aura.core.md`](shared/prompts/aura.core.md) — locked
   agent system prompt. Read this before contributing.
-- [`openaura/instructions/aura.md.example`](openaura/instructions/aura.md.example) —
+- [`shared/prompts/aura.md.example`](shared/prompts/aura.md.example) —
   user-editable project context template.
 - [`MANIFESTO.md`](MANIFESTO.md) — the AURA Protocol: 10 rules for accurate repo updates.
 - [`AGENTS.md`](AGENTS.md) — coding-agent setup, checks, security, and human-review rules.

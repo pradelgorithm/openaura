@@ -1,0 +1,37 @@
+schema: spec-driven
+
+context: |
+  Language: English.
+
+  Repo: Open AURA, a CLI that writes evidence-based weekly project briefs from delivery signals.
+  It ships one implementation per language from one repo: `python/` (PyPI `open-aura`) and, later,
+  `typescript/` (npm `openaura`). `shared/` holds the language-neutral contract every
+  implementation reads and tests against: prompts, templates, JSON schemas, fixtures and golden
+  cases. Read AGENTS.md first. PRs target `main`.
+
+  CLI: `pnpm openspec <command>` (pinned devDependency at the repo root). There is no global binary.
+
+  Capabilities (the spec paths under openspec/specs/). Use these ids exactly; add a new one only
+  when none fits, and name it after the behavior, never after a task:
+  - repo-layout: folders, packaging, CI, release and dependency policy.
+  - shared-contract: what lives in `shared/` and how implementations prove they follow it.
+  - brief-pipeline: config, the gather / score / summarize agents, the brief and its rendering.
+  - connectors: GitHub, Azure DevOps and future signal sources.
+  - cli: the `aura` commands, flags and exit codes, in every language.
+
+rules:
+  proposal:
+    - End with a `## Related` section with these lines, `-` when empty - `Follows:` (change ids this builds on), `Supersedes:`, `PRs:`, `Source:` (the plan file it came from, if any), `Status:` (shipped, partial, open or abandoned).
+    - Name the change after the behavior it changes (kebab-case, verb first).
+    - No secrets and no personal data.
+  specs:
+    - Requirements state behavior with SHALL or MUST; every requirement has at least one `#### Scenario:` with **WHEN** / **THEN** bullets.
+    - Requirements are language-neutral unless they name a specific package on purpose.
+  tasks:
+    - Check a task (`[x]`) only when it is done on the PR branch; cite the PR in the task text when known.
+
+operations:
+  archive:
+    guidance:
+      - Archive is the last commit of the PR that implements the change (one PR, not a stack).
+      - When archive creates a new capability spec, replace its placeholder Purpose with one sentence on what the capability is for.

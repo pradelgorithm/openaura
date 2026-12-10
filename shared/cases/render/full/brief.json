@@ -1,0 +1,36 @@
+{
+  "project": "Acme <App> & \"Co\"",
+  "period_start": "2026-12-03",
+  "period_end": "2026-12-10",
+  "generated_at": "2026-12-10T17:00:00Z",
+  "executive_summary": "Shipped the billing rewrite; one blocker remains.",
+  "sprint_activity": "12 PRs merged, 4 issues closed, 1 release.",
+  "kpi_scorecard": {
+    "scores": [
+      {"name": "throughput", "value": 12, "target": 10, "trend": "up", "confidence": "high", "evidence_refs": ["https://github.com/acme/app/pull/12"], "note": "Above target."},
+      {"name": "cycle_time", "value": 4.5, "target": null, "trend": "flat", "confidence": "medium", "evidence_refs": [], "note": null},
+      {"name": "bug_count", "value": null, "target": "< 5", "trend": "no_signal", "confidence": "low", "evidence_refs": [], "note": "No bug label in use."}
+    ],
+    "overall_confidence": "medium"
+  },
+  "findings": ["Billing rewrite merged in <b>three</b> PRs & released as v2.0.", "Review time dropped to 1 day."],
+  "risks_and_blockers": [
+    {
+      "title": "Payment webhook flaky",
+      "description": "Webhook retries fail 3% of the time.",
+      "severity": "high",
+      "evidence": [
+        {"label": "Issue #88", "url": "https://github.com/acme/app/issues/88", "source": "github"},
+        {"label": "Run 412", "url": "https://dev.azure.com/acme/app/_build/results?buildId=412", "source": "azuredevops"}
+      ]
+    },
+    {"title": "Docs lagging", "description": "API docs miss the new endpoints.", "severity": "low", "evidence": []}
+  ],
+  "decisions_needed": ["Approve the v2 migration window."],
+  "next_focus": ["Fix the webhook retries.", "Update API docs."],
+  "evidence": [
+    {"label": "PR #12", "url": "https://github.com/acme/app/pull/12", "source": "github"}
+  ],
+  "confidence": "medium",
+  "connector_warnings": ["azuredevops: wiql: 401 Unauthorized"]
+}

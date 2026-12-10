@@ -1,0 +1,13 @@
+Score the configured KPIs against the signals below. Follow the Scorer rules in your instructions. Output a typed KPIScorecard.
+
+## KPIs to score
+{% for kpi in kpis %}- {{ kpi }}
+{% else %}- (none defined)
+{% endfor %}
+## Project context (from aura.md)
+{{ project_context | default: "(none provided)" }}
+
+## Signals bundle
+```json
+{{ signals_json }}
+```

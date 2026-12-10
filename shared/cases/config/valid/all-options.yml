@@ -1,0 +1,19 @@
+project: "Acme Platform"
+trigger: both
+schedule: monday-9am
+model: "openai:gpt-6.2-sol"
+signals:
+  github:
+    repo: acme/app
+    token_env: ACME_GH_TOKEN
+    default_branch: trunk
+  azuredevops:
+    org_env: ADO_ORG
+    project_env: ADO_PROJECT
+    token_env: ADO_TOKEN
+    team: Platform Team
+    repos: [backend, frontend]
+kpis: [throughput, blockers]
+custom_kpis: ["release cadence"]
+output:
+  folder: docs/briefs

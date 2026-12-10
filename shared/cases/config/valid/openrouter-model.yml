@@ -1,0 +1,5 @@
+project: openrouter
+model: "openrouter:anthropic/claude-sonnet-5.5"
+signals:
+  github:
+    repo: acme/app

@@ -1,0 +1,35 @@
+"""Render a Brief to a timestamped markdown file under the configured folder."""
+
+from __future__ import annotations
+
+import re
+from functools import cache
+from pathlib import Path
+
+from liquid import Environment, StrictUndefined, Template
+
+from openaura.models.brief import Brief
+from openaura.shared import shared_text
+
+
+@cache
+def _template() -> Template:
+    env = Environment(autoescape=True, undefined=StrictUndefined)
+    return env.parse(shared_text("templates/brief.md.liquid"))
+
+
+def render(brief: Brief) -> str:
+    return _template().render(brief.model_dump(mode="json"))
+
+
+def filename(brief: Brief) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", brief.project.lower()).strip("-") or "project"
+    return f"{brief.period_end.isoformat()}-{slug}-brief.md"
+
+
+def write(brief: Brief, cwd: Path, folder: str = "aura-docs") -> Path:
+    docs_dir = cwd / folder
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    path = docs_dir / filename(brief)
+    path.write_text(render(brief), encoding="utf-8")
+    return path

@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Any model on OpenRouter works with one key, and an opt-in live test proves the whole pipeline end to end on synthetic signals.
+affected_areas:
+  - brief-pipeline

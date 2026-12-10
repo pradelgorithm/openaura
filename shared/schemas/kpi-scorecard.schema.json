@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "KPIScore": {
+      "properties": {
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "description": "URLs or signal IDs supporting this score.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Short qualitative note \u2014 why trend/value, or 'no_signal' reason.",
+          "title": "Note"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target from aura.md if defined.",
+          "title": "Target"
+        },
+        "trend": {
+          "default": "no_signal",
+          "enum": [
+            "up",
+            "down",
+            "flat",
+            "no_signal"
+          ],
+          "title": "Trend",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Current measured value, or null if no signal.",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "confidence"
+      ],
+      "title": "KPIScore",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "overall_confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Overall Confidence",
+      "type": "string"
+    },
+    "scores": {
+      "items": {
+        "$ref": "#/$defs/KPIScore"
+      },
+      "title": "Scores",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scores",
+    "overall_confidence"
+  ],
+  "title": "KPIScorecard",
+  "type": "object"
+}

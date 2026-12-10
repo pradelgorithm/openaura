@@ -1,6 +1,22 @@
 version: 2
 updates:
-  - package-ecosystem: "pip"
+  - package-ecosystem: "uv"
+    directory: "/python"
+    schedule:
+      interval: "daily"
+      time: "04:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    groups:
+      non-major:
+        update-types: ["minor", "patch"]
+      major:
+        update-types: ["major"]
+
+  # pnpm workspace: one lockfile at the root covers the root tooling and typescript/.
+  - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "daily"

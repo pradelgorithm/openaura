@@ -1,0 +1,13 @@
+Score the configured KPIs against the signals below. Follow the Scorer rules in your instructions. Output a typed KPIScorecard.
+
+## KPIs to score
+- throughput
+- cycle_time
+
+## Project context (from aura.md)
+Sprint goal: ship billing v2 & fix <webhooks>.
+
+## Signals bundle
+```json
+{"sets": []}
+```

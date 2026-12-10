@@ -1,0 +1,279 @@
+{
+  "$defs": {
+    "EvidenceLink": {
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "url",
+        "source"
+      ],
+      "title": "EvidenceLink",
+      "type": "object"
+    },
+    "KPIScore": {
+      "properties": {
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "description": "URLs or signal IDs supporting this score.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Short qualitative note \u2014 why trend/value, or 'no_signal' reason.",
+          "title": "Note"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target from aura.md if defined.",
+          "title": "Target"
+        },
+        "trend": {
+          "default": "no_signal",
+          "enum": [
+            "up",
+            "down",
+            "flat",
+            "no_signal"
+          ],
+          "title": "Trend",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Current measured value, or null if no signal.",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "confidence"
+      ],
+      "title": "KPIScore",
+      "type": "object"
+    },
+    "KPIScorecard": {
+      "properties": {
+        "overall_confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Overall Confidence",
+          "type": "string"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/$defs/KPIScore"
+          },
+          "title": "Scores",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scores",
+        "overall_confidence"
+      ],
+      "title": "KPIScorecard",
+      "type": "object"
+    },
+    "RiskItem": {
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceLink"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "severity"
+      ],
+      "title": "RiskItem",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "confidence": {
+      "default": "medium",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "connector_warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Connector Warnings",
+      "type": "array"
+    },
+    "decisions_needed": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Decisions Needed",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceLink"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "executive_summary": {
+      "title": "Executive Summary",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "kpi_scorecard": {
+      "$ref": "#/$defs/KPIScorecard"
+    },
+    "next_focus": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Focus",
+      "type": "array"
+    },
+    "period_end": {
+      "format": "date",
+      "title": "Period End",
+      "type": "string"
+    },
+    "period_start": {
+      "format": "date",
+      "title": "Period Start",
+      "type": "string"
+    },
+    "project": {
+      "title": "Project",
+      "type": "string"
+    },
+    "risks_and_blockers": {
+      "items": {
+        "$ref": "#/$defs/RiskItem"
+      },
+      "title": "Risks And Blockers",
+      "type": "array"
+    },
+    "sprint_activity": {
+      "title": "Sprint Activity",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project",
+    "period_start",
+    "period_end",
+    "generated_at",
+    "executive_summary",
+    "sprint_activity",
+    "kpi_scorecard"
+  ],
+  "title": "Brief",
+  "type": "object"
+}

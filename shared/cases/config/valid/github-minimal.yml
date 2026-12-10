@@ -1,0 +1,4 @@
+project: minimal
+signals:
+  github:
+    repo: acme/app

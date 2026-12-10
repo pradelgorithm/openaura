@@ -1,0 +1,9 @@
+{
+  "project": "Acme 'App' <beta>",
+  "kpis": ["throughput", "cycle_time"],
+  "project_context": "Sprint goal: ship billing v2 & fix <webhooks>.",
+  "period_start": "2026-12-03",
+  "period_end": "2026-12-10",
+  "scorecard_json": "{\"scores\": [], \"overall_confidence\": \"low\"}",
+  "signals_json": "{\"sets\": []}"
+}

@@ -1,0 +1,4 @@
+project: ado
+trigger: on-merge
+signals:
+  azuredevops: {}

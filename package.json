@@ -1,0 +1,9 @@
+{
+  "name": "open-aura-monorepo",
+  "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.28.0",
+  "devDependencies": {
+    "@fission-ai/openspec": "2.3.0"
+  }
+}

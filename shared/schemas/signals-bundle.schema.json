@@ -1,0 +1,518 @@
+{
+  "$defs": {
+    "ClosedIssue": {
+      "properties": {
+        "assignee": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignee"
+        },
+        "closed_at": {
+          "format": "date-time",
+          "title": "Closed At",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "closed_at",
+        "url",
+        "source"
+      ],
+      "title": "ClosedIssue",
+      "type": "object"
+    },
+    "Commit": {
+      "properties": {
+        "author": {
+          "title": "Author",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "sha": {
+          "description": "Short 7-char SHA.",
+          "title": "Sha",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha",
+        "message",
+        "author",
+        "timestamp",
+        "url",
+        "source"
+      ],
+      "title": "Commit",
+      "type": "object"
+    },
+    "CompletedWorkItem": {
+      "properties": {
+        "assigned_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assigned To"
+        },
+        "completed_date": {
+          "format": "date-time",
+          "title": "Completed Date",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "source": {
+          "default": "azuredevops",
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "type",
+        "completed_date",
+        "assigned_to",
+        "url"
+      ],
+      "title": "CompletedWorkItem",
+      "type": "object"
+    },
+    "MergedPR": {
+      "properties": {
+        "author": {
+          "title": "Author",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "merged_at": {
+          "format": "date-time",
+          "title": "Merged At",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "merged_at",
+        "url",
+        "source"
+      ],
+      "title": "MergedPR",
+      "type": "object"
+    },
+    "OpenBlocker": {
+      "properties": {
+        "age_days": {
+          "title": "Age Days",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "label_or_tag": {
+          "title": "Label Or Tag",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "created_at",
+        "age_days",
+        "label_or_tag",
+        "source"
+      ],
+      "title": "OpenBlocker",
+      "type": "object"
+    },
+    "PipelineRun": {
+      "properties": {
+        "finish_time": {
+          "format": "date-time",
+          "title": "Finish Time",
+          "type": "string"
+        },
+        "pipeline_name": {
+          "title": "Pipeline Name",
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "canceled",
+            "partiallySucceeded",
+            "unknown"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "source": {
+          "default": "azuredevops",
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pipeline_name",
+        "result",
+        "finish_time",
+        "url"
+      ],
+      "title": "PipelineRun",
+      "type": "object"
+    },
+    "Release": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "tag": {
+          "title": "Tag",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "name",
+        "published_at",
+        "url",
+        "source"
+      ],
+      "title": "Release",
+      "type": "object"
+    },
+    "SignalSet": {
+      "description": "Everything one connector returned for the window.",
+      "properties": {
+        "closed_issues": {
+          "items": {
+            "$ref": "#/$defs/ClosedIssue"
+          },
+          "title": "Closed Issues",
+          "type": "array"
+        },
+        "commits": {
+          "items": {
+            "$ref": "#/$defs/Commit"
+          },
+          "title": "Commits",
+          "type": "array"
+        },
+        "completed_work_items": {
+          "items": {
+            "$ref": "#/$defs/CompletedWorkItem"
+          },
+          "title": "Completed Work Items",
+          "type": "array"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        },
+        "merged_prs": {
+          "items": {
+            "$ref": "#/$defs/MergedPR"
+          },
+          "title": "Merged Prs",
+          "type": "array"
+        },
+        "open_blockers": {
+          "items": {
+            "$ref": "#/$defs/OpenBlocker"
+          },
+          "title": "Open Blockers",
+          "type": "array"
+        },
+        "pipeline_runs": {
+          "items": {
+            "$ref": "#/$defs/PipelineRun"
+          },
+          "title": "Pipeline Runs",
+          "type": "array"
+        },
+        "releases": {
+          "items": {
+            "$ref": "#/$defs/Release"
+          },
+          "title": "Releases",
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "sprint_snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SprintSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "SignalSet",
+      "type": "object"
+    },
+    "SprintSnapshot": {
+      "properties": {
+        "committed_count": {
+          "title": "Committed Count",
+          "type": "integer"
+        },
+        "completed_count": {
+          "title": "Completed Count",
+          "type": "integer"
+        },
+        "end_date": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End Date"
+        },
+        "remaining_count": {
+          "title": "Remaining Count",
+          "type": "integer"
+        },
+        "source": {
+          "default": "azuredevops",
+          "enum": [
+            "github",
+            "azuredevops"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "sprint_name": {
+          "title": "Sprint Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sprint_name",
+        "committed_count",
+        "completed_count",
+        "remaining_count",
+        "end_date"
+      ],
+      "title": "SprintSnapshot",
+      "type": "object"
+    }
+  },
+  "description": "Signals from all connectors, deduplicated.",
+  "properties": {
+    "period_end": {
+      "format": "date-time",
+      "title": "Period End",
+      "type": "string"
+    },
+    "period_start": {
+      "format": "date-time",
+      "title": "Period Start",
+      "type": "string"
+    },
+    "sets": {
+      "items": {
+        "$ref": "#/$defs/SignalSet"
+      },
+      "title": "Sets",
+      "type": "array"
+    }
+  },
+  "required": [
+    "period_start",
+    "period_end"
+  ],
+  "title": "SignalsBundle",
+  "type": "object"
+}

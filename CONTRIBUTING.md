@@ -5,10 +5,13 @@ below keep it that way.
 
 ## Ground rules
 
-- **Evidence first.** The core agent rule (`openaura/instructions/aura.core.md`) is the
+- **Evidence first.** The core agent rule (`shared/prompts/aura.core.md`) is the
   soul of the project. Changes there require maintainer review and a written rationale
   in the PR description.
-- **No raw LLM calls.** Every LLM interaction goes through Pydantic AI. PRs that add
+- **One contract, every language.** Prompts, the brief template, schemas, fixtures and golden
+  cases live in `shared/`. Change them there, never in a language folder, and run every
+  implementation's tests.
+- **No raw LLM calls.** Every LLM interaction in Python goes through Pydantic AI. PRs that add
   provider SDK calls like `anthropic.messages.create(...)` or `client.responses.create(...)`
   will be rejected.
 - **No secrets in config.** Config files hold env var *names*, never values.
@@ -19,24 +22,29 @@ below keep it that way.
 
 ```bash
 git clone https://github.com/pradelgorithm/openaura.git
-cd openaura
-python -m venv .venv && source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+cd openaura/python
+uv sync            # creates .venv with the locked runtime + dev dependencies
 ```
+
+The Python package lives in `python/` and needs [uv](https://docs.astral.sh/uv/). Root-level
+tooling (OpenSpec) uses pnpm: `pnpm install` at the repo root.
 
 ## Running the checks
 
-Before opening a PR, run:
+Before opening a PR, run from `python/`:
 
 ```bash
-python -m ruff check .                              # lint
-python -m ruff format --check .                     # formatting
-python -m mypy openaura                             # type-check (strict)
-python -m bandit -r openaura -ll                    # security lint
-python -m pytest --cov=openaura --cov-fail-under=80 # tests + coverage
-python -m pip_audit --skip-editable                 # dep CVE scan
+uv run ruff check .                                 # lint
+uv run ruff format --check .                        # formatting
+uv run mypy openaura                                # type-check (strict)
+uv run bandit -r openaura -ll                       # security lint
+uv run pytest --cov=openaura --cov-fail-under=80    # tests, shared golden cases, coverage
+uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --require-hashes -r /tmp/req.txt
 ```
+
+When you change a model, a prompt or the template on purpose, regenerate the shared golden
+files with `AURA_UPDATE_SHARED=1 uv run pytest` and review the diff. From the repo root,
+`pnpm openspec validate --all --strict` checks the specs.
 
 CI runs the same checks on every PR; they must all pass before merge.
 

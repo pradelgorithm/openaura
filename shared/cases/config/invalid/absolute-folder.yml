@@ -1,0 +1,6 @@
+project: x
+signals:
+  github:
+    repo: acme/app
+output:
+  folder: /etc/aura
