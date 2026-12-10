@@ -3,7 +3,7 @@
 OpenAURA writes an **evidence-based weekly project brief** from your delivery signals (merged PRs,
 closed issues, commits, blockers, releases, pipelines, sprints) and writes it into your repository as
 markdown; a CI step (or you) commits it. The agents are instructed to link every claim to the signal it
-came from and to report missing data as missing; the evidence trail lists every source the brief cites.
+came from and to report missing data as missing.
 
 It ships as one CLI in two languages, with the same config, prompts, template and output:
 
