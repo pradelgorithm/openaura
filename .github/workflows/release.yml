@@ -13,6 +13,8 @@ jobs:
   build:
     name: Build sdist + wheel
     runs-on: ubuntu-latest
+    env:
+      UV_EXCLUDE_NEWER: "7 days"   # uvx and uv build don't read python/pyproject.toml
     permissions:
       id-token: write
       contents: read

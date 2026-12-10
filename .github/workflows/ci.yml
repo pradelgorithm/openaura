@@ -82,6 +82,8 @@ jobs:
   python-package:
     name: Package deploy check
     runs-on: ubuntu-latest
+    env:
+      UV_EXCLUDE_NEWER: "7 days"   # uvx and `uv pip` don't read python/pyproject.toml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -91,7 +93,11 @@ jobs:
           version: ${{ env.UV_VERSION }}
           python-version: "3.12"
       - name: LICENSE and NOTICE copies match the root
-        run: for f in LICENSE NOTICE; do cmp "$f" "python/$f" && cmp "$f" "typescript/$f"; done
+        run: |
+          for f in LICENSE NOTICE; do
+            cmp "$f" "python/$f"
+            cmp "$f" "typescript/$f"
+          done
       - name: Build sdist, then the wheel from the sdist
         run: |
           uv build python/ -o dist
