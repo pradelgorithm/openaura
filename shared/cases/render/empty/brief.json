@@ -1,0 +1,16 @@
+{
+  "project": "Quiet Project",
+  "period_start": "2026-12-03",
+  "period_end": "2026-12-10",
+  "generated_at": "2026-12-10T17:00:00Z",
+  "executive_summary": "No activity this period.",
+  "sprint_activity": "Nothing merged.",
+  "kpi_scorecard": {"scores": [], "overall_confidence": "low"},
+  "findings": [],
+  "risks_and_blockers": [],
+  "decisions_needed": [],
+  "next_focus": [],
+  "evidence": [],
+  "confidence": "low",
+  "connector_warnings": []
+}

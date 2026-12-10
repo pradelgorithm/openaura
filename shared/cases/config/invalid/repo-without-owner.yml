@@ -1,0 +1,4 @@
+project: x
+signals:
+  github:
+    repo: acme

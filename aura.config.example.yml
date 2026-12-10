@@ -7,11 +7,11 @@ project: "my-project"
 trigger: weekly
 schedule: "friday-5pm"     # documentation only — the real cron lives in your CI workflow
 
-# Pydantic AI model string. Open AURA uses the same typed output schemas for
+# Model as "provider:name". Open AURA uses the same typed output schemas for
 # Anthropic and OpenAI responses.
 # - Anthropic: set ANTHROPIC_API_KEY in CI
 # - OpenAI: set OPENAI_API_KEY in CI
-model: "anthropic:claude-sonnet-4-6"
+model: "anthropic:claude-sonnet-5-5"
 # model: "openai:gpt-5.2"
 
 signals:

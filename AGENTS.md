@@ -5,35 +5,47 @@ Open AURA. It complements the human-facing README and contribution docs.
 
 ## Project Overview
 
-Open AURA is a Python package and CLI for generating evidence-based weekly project
-briefs from delivery signals. The core implementation lives in `openaura/`, tests live
-in `tests/`, and bundled instructions/templates live under `openaura/instructions/` and
-`openaura/templates/`.
+Open AURA is a CLI for generating evidence-based weekly project briefs from delivery
+signals. The repo holds one folder per language implementation plus a shared contract:
+
+- `python/`: the PyPI package (`python/openaura/`), its tests (`python/tests/`) and `uv.lock`.
+  CI starter workflows ship from `python/openaura/templates/`.
+- `shared/`: prompts (`shared/prompts/`), the Liquid brief template, JSON schemas, recorded API
+  fixtures and golden cases (`shared/cases/`) that every implementation must pass. No code.
+- `openspec/`: specs and change proposals. Every plan is a change here (`pnpm openspec …`).
 
 ## Setup Commands
 
-- Create a virtual environment: `python -m venv .venv && source .venv/bin/activate`
-- Install for development: `python -m pip install -e ".[dev]"`
-- Run the CLI locally: `aura --help`
+- Python: `cd python && uv sync` (uv creates `.venv` from `uv.lock`)
+- Root tooling: `pnpm install` at the repo root (OpenSpec)
+- Run the CLI locally: `cd python && uv run aura --help`
 
 ## Required Checks
 
 Run the smallest relevant check while iterating, then run the full set before opening a
 PR that changes code:
 
-- Lint: `python -m ruff check .`
-- Format check: `python -m ruff format --check .`
-- Type check: `python -m mypy openaura`
-- Security lint: `python -m bandit -r openaura -ll`
-- Tests and coverage: `python -m pytest --cov=openaura --cov-fail-under=80`
-- Dependency audit: `python -m pip_audit --skip-editable`
+Python checks run from `python/`:
+
+- Lint: `uv run ruff check .`
+- Format check: `uv run ruff format --check .`
+- Type check: `uv run mypy openaura`
+- Security lint: `uv run bandit -r openaura -ll`
+- Tests and coverage (includes the `shared/` golden cases):
+  `uv run pytest --cov=openaura --cov-fail-under=80`
+- Dependency audit: `uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --require-hashes -r /tmp/req.txt`
+- Specs (repo root): `pnpm openspec validate --all --strict`
+
+Changing anything in `shared/` changes the contract for every language: regenerate golden
+files with `AURA_UPDATE_SHARED=1 uv run pytest`, review the diff, and run every
+implementation's tests.
 
 For docs-only changes, at minimum review the rendered Markdown where practical and run
 `git diff --check`.
 
 ## Code Style
 
-- Target Python 3.11 and newer.
+- Target Python 3.12 and newer.
 - Use type hints and keep `mypy` strict-compatible.
 - Use `pathlib` for filesystem paths.
 - Keep connector failures graceful: return warnings instead of crashing the pipeline.

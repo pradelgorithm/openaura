@@ -1,0 +1,18 @@
+Write the weekly brief for project 'Quiet Project'. Follow the Summarizer rules in your instructions exactly. Populate every field of the Brief schema. Empty lists get 'Nothing to report this period.' only where the schema expects prose — list fields may be empty lists.
+
+## Project context (from aura.md)
+(none provided — use generic professional tone)
+
+## Period
+- start: 2026-12-03
+- end: 2026-12-10
+
+## KPI scorecard
+```json
+{}
+```
+
+## Signals bundle
+```json
+{}
+```

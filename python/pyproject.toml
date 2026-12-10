@@ -1,0 +1,171 @@
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-aura"
+version = "0.2.0"
+description = "Agentic Updates, Reviews, and Accountability — CI-native weekly project briefs powered by Pydantic AI."
+readme = "PYPI.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "OpenAURA contributors" }]
+keywords = ["ai", "agents", "devops", "pydantic-ai", "ci", "reporting", "openai", "anthropic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "pydantic-ai-slim[anthropic,openai]==2.80.0",
+    "pydantic>=2.14,<3",
+    "httpx>=0.29,<1",
+    "typer>=0.29,<1",
+    "pyyaml>=6.0.4,<7",
+    "python-liquid>=3.0,<4",
+]
+
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.1",
+    "respx>=0.23",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    "bandit>=1.9.4",
+    "pip-audit>=2.10.1",
+    "types-PyYAML>=6.0.12.20261206",
+]
+
+[project.urls]
+Homepage = "https://github.com/pradelgorithm/openaura"
+Documentation = "https://github.com/pradelgorithm/openaura#readme"
+Issues = "https://github.com/pradelgorithm/openaura/issues"
+Source = "https://github.com/pradelgorithm/openaura"
+
+[project.scripts]
+aura = "openaura.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["openaura"]
+exclude = ["openaura/_shared/cases", "openaura/_shared/fixtures"]  # test data stays in the sdist
+
+[tool.hatch.build.targets.sdist]
+include = ["openaura", "tests", "PYPI.md", "LICENSE", "pyproject.toml"]
+
+# shared/ sits outside this project; the sdist carries a copy inside the package, and the wheel
+# (always built from the sdist by `uv build`) picks it up from there. See openaura/shared.py.
+[tool.hatch.build.targets.sdist.force-include]
+"../shared" = "openaura/_shared"
+"../README.md" = "README.md"
+"../MANIFESTO.md" = "MANIFESTO.md"
+"../AGENTS.md" = "AGENTS.md"
+"../SECURITY.md" = "SECURITY.md"
+"../CONTRIBUTING.md" = "CONTRIBUTING.md"
+"../CODE_OF_CONDUCT.md" = "CODE_OF_CONDUCT.md"
+"../aura.config.example.yml" = "aura.config.example.yml"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["openaura", "tests"]
+extend-exclude = ["openaura/_shared"]
+
+[tool.ruff.lint]
+# Semi-strict — strong core rules, docstring noise off, type-annotation noise off.
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RUF",  # Ruff-specific
+    "S",    # bandit-lite (security)
+    "PIE",  # flake8-pie
+    "TID",  # flake8-tidy-imports
+    "TRY",  # tryceratops
+    "PL",   # pylint
+    "PTH",  # flake8-use-pathlib
+    "DTZ",  # naive datetimes
+    "ARG",  # unused arguments
+    "ASYNC", # async-specific issues
+]
+ignore = [
+    "S101",     # assert use — fine in tests/dev
+    "PLR0913",  # too many arguments — pragmatic
+    "PLR0912",  # too many branches — pragmatic
+    "PLR0915",  # too many statements — pragmatic
+    "PLR2004",  # magic numbers — noisy
+    "TRY003",   # long message in raise — we want descriptive errors
+    "TRY300",   # consider else block — noisy
+    "TRY301",   # abstract raise — pragmatic
+    "TRY400",   # logger.exception — error is fine
+    "N818",     # exception name must end in Error — AuraRunError etc. do
+]
+unfixable = ["B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B", "PLR", "SLF", "ARG", "ASYNC"]
+"openaura/templates/**" = ["ALL"]
+"openaura/output/templates/**" = ["ALL"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["openaura"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+disallow_untyped_decorators = false
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["openaura"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+
+[tool.bandit]
+exclude_dirs = ["tests"]

@@ -43,7 +43,8 @@ once a fix ships, crediting the reporter unless anonymity is requested.
 
 **In scope**
 
-- Code in this repository (the `openaura` Python package and shipped CI templates).
+- Code in this repository (the `openaura` Python package in `python/`, the shared prompts and
+  templates in `shared/`, and shipped CI templates).
 - Default configurations and documented use patterns.
 - Supply-chain concerns (tampering with releases, build provenance).
 

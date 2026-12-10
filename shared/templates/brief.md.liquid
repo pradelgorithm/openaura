@@ -1,0 +1,61 @@
+---
+project: {{ project }}
+period: {{ period_start }} → {{ period_end }}
+generated: {{ generated_at }}
+confidence: {{ confidence }}
+---
+
+# {{ project }} — Weekly Brief
+
+**{{ period_start }} → {{ period_end }}** · confidence `{{ confidence }}` · generated {{ generated_at }}
+
+## Executive summary
+
+{{ executive_summary }}
+
+## Sprint activity
+
+{{ sprint_activity }}
+
+## KPI scorecard
+
+| KPI | Value | Target | Trend | Confidence | Note |
+|---|---|---|---|---|---|
+{% for score in kpi_scorecard.scores %}| {{ score.name }} | {% if score.value == nil %}—{% else %}{{ score.value }}{% endif %} | {% if score.target == nil %}—{% else %}{{ score.target }}{% endif %} | {{ score.trend }} | {{ score.confidence }} | {{ score.note }} |
+{% endfor %}
+## Findings
+
+{% if findings.size > 0 %}{% for item in findings %}- {{ item }}
+{% endfor %}{% else %}Nothing to report this period.
+{% endif %}
+## Risks and blockers
+
+{% if risks_and_blockers.size > 0 %}{% for risk in risks_and_blockers %}### {{ risk.title }} — `{{ risk.severity }}`
+
+{{ risk.description }}
+
+{% if risk.evidence.size > 0 %}**Evidence:**
+{% for link in risk.evidence %}- [{{ link.label }}]({{ link.url }}) ({{ link.source }})
+{% endfor %}{% endif %}{% endfor %}{% else %}Nothing to report this period.
+{% endif %}
+## Decisions needed
+
+{% if decisions_needed.size > 0 %}{% for item in decisions_needed %}- {{ item }}
+{% endfor %}{% else %}Nothing to report this period.
+{% endif %}
+## Next focus
+
+{% if next_focus.size > 0 %}{% for item in next_focus %}- {{ item }}
+{% endfor %}{% else %}Nothing to report this period.
+{% endif %}
+## Evidence trail
+
+{% if evidence.size > 0 %}{% for link in evidence %}- [{{ link.label }}]({{ link.url }}) ({{ link.source }})
+{% endfor %}{% else %}Nothing to report this period.
+{% endif %}
+{% if connector_warnings.size > 0 %}---
+
+## ⚠️ Connector warnings
+
+{% for warning in connector_warnings %}- {{ warning }}
+{% endfor %}{% endif -%}

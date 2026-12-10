@@ -1,0 +1,35 @@
+## ADDED Requirements
+
+### Requirement: One folder per implementation, one shared contract
+The repository SHALL keep each language implementation in its own top-level folder with its own manifest
+and lockfile (`python/` for the PyPI package), and SHALL keep everything implementations share in
+`shared/`, which contains no executable code.
+
+#### Scenario: A contributor works on the Python package
+- **WHEN** they run `uv sync` and `uv run pytest` inside `python/`
+- **THEN** the tests read prompts, templates, fixtures and cases from `shared/` with no copy step
+
+### Requirement: Published packages carry the shared contract
+Every published package SHALL contain the `shared/` files it reads at runtime, and SHALL run from an
+install with no repository checkout present.
+
+#### Scenario: Installing the wheel built from the sdist
+- **WHEN** the sdist is built, a wheel is built from that sdist and installed in a clean environment
+- **THEN** `aura manifesto` prints the manifesto and `aura validate` accepts the example config
+
+### Requirement: Supported Python versions
+The Python package SHALL support CPython 3.12 and every newer release that is not end-of-life, and CI SHALL
+test each of them.
+
+#### Scenario: Installing on Python 3.11
+- **WHEN** a user runs `pip install open-aura` on Python 3.11
+- **THEN** pip resolves a 0.1.x release, not 0.2.0 or later
+
+### Requirement: Dependencies and actions stay current and pinned
+Runtime dependencies SHALL be declared with tested lower bounds and the AI framework pinned exactly; the
+development environment SHALL be locked (`uv.lock`, `pnpm-lock.yaml`); every GitHub Action SHALL be pinned to
+a full commit SHA; and Dependabot SHALL propose updates for the `uv`, `npm` and `github-actions` ecosystems.
+
+#### Scenario: A new action release
+- **WHEN** an action used in `.github/workflows/` publishes a new release
+- **THEN** Dependabot opens a PR that updates the pinned SHA and its version comment

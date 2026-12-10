@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-10
+goal: One repo ships Open AURA per language from a shared, tested contract; the Python package moves to python/, runs on current dependencies and Python 3.12+, and two signal bugs are fixed.
+affected_areas:
+  - repo-layout
+  - shared-contract
+  - brief-pipeline
+  - connectors

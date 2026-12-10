@@ -1,0 +1,25 @@
+## ADDED Requirements
+
+### Requirement: GitHub uses REST API version 2026-03-10
+The GitHub connector SHALL send `X-GitHub-Api-Version: 2026-03-10` and SHALL read an issue's assignee from
+the `assignees` list.
+
+#### Scenario: A closed issue with two assignees
+- **WHEN** a closed issue lists `assignees` `[alice, bob]`
+- **THEN** its `ClosedIssue.assignee` is `alice`
+
+### Requirement: Closed issues are counted by close date
+The GitHub connector SHALL include a closed issue only when its `closed_at` falls inside the reporting
+window, whatever its update time.
+
+#### Scenario: An old issue gets a comment
+- **WHEN** an issue closed 60 days ago is commented on during the window
+- **THEN** it is not reported as closed in this window
+
+### Requirement: Azure DevOps stays on api-version 7.1 with a scoped token
+The Azure DevOps connector SHALL send `api-version=7.1`, and the documentation SHALL ask for an
+organization-scoped personal access token with read access to work items, code and builds.
+
+#### Scenario: Reading pipelines
+- **WHEN** the connector lists pipeline runs
+- **THEN** every request carries `api-version=7.1`

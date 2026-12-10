@@ -1,0 +1,18 @@
+Write the weekly brief for project '{{ project }}'. Follow the Summarizer rules in your instructions exactly. Populate every field of the Brief schema. Empty lists get 'Nothing to report this period.' only where the schema expects prose — list fields may be empty lists.
+
+## Project context (from aura.md)
+{{ project_context | default: "(none provided — use generic professional tone)" }}
+
+## Period
+- start: {{ period_start }}
+- end: {{ period_end }}
+
+## KPI scorecard
+```json
+{{ scorecard_json }}
+```
+
+## Signals bundle
+```json
+{{ signals_json }}
+```
