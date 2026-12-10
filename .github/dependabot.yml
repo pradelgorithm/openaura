@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: "uv"
     directory: "/python"
+    cooldown:
+      default-days: 7         # adopt releases only after a week; security updates are not delayed
     schedule:
       interval: "daily"
       time: "04:00"
@@ -18,6 +20,8 @@ updates:
   # pnpm workspace: one lockfile at the root covers the root tooling and typescript/.
   - package-ecosystem: "npm"
     directory: "/"
+    cooldown:
+      default-days: 7         # adopt releases only after a week; security updates are not delayed
     schedule:
       interval: "daily"
       time: "04:00"
@@ -33,6 +37,8 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    cooldown:
+      default-days: 7         # adopt releases only after a week; security updates are not delayed
     schedule:
       interval: "weekly"
     labels:

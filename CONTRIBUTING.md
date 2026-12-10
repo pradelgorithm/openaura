@@ -54,6 +54,25 @@ files with `AURA_UPDATE_SHARED=1 uv run pytest` and review the diff. From the re
 
 CI runs the same checks on every PR; they must all pass before merge.
 
+## Dependencies
+
+New or updated dependencies (Python, npm, GitHub Actions, and tools such as uv, pnpm and npm)
+must be **at least 7 days old**. uv, pnpm and Dependabot enforce this; pick the newest release
+that is a week old, pin it exactly where the project already pins, and run `uv lock` /
+`pnpm install` so the lockfiles stay consistent. Use **uv 0.11.8 or newer**: older uv cannot
+read the relative `exclude-newer` setting and rewrites `uv.lock` without the cooldown.
+
+## Releasing
+
+Merging to `main` never publishes anything. To release:
+
+1. Open a PR that bumps the version in `python/pyproject.toml` and `typescript/package.json`
+   (they must match) and runs `uv lock` in `python/` (uv 0.11.8 or newer).
+2. After it merges, create a **GitHub Release** with tag `vX.Y.Z` on `main` and generated notes.
+3. The release workflow checks the tag against both versions and builds; approve the `pypi`
+   and `npm` deployments under **Actions** when asked. Sigstore-signed distributions are then
+   attached to the release.
+
 ## Commit style
 
 [Conventional Commits](https://www.conventionalcommits.org/). Examples:

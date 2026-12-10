@@ -6,7 +6,7 @@ OpenAURA is pre-1.0. Only the latest minor release receives security patches.
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x   | ✅        |
+| 0.2.x   | ✅        |
 | older   | ❌        |
 
 ## Reporting a vulnerability
@@ -86,12 +86,18 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
 
 ## Hardening this project ships with
 
-- CodeQL scans on every push and PR.
-- OpenSSF Scorecard runs weekly.
-- Dependabot proposes dependency updates daily.
-- Third-party GitHub Actions pinned to full commit SHAs.
-- PyPI releases via Trusted Publishing (OIDC) with SLSA build provenance attestations.
-- Sigstore signatures on release artifacts.
+- CodeQL (Python and TypeScript) scans on every push and PR; OpenSSF Scorecard runs weekly.
+- **Dependency cooldown:** no package version younger than 7 days is installed or proposed:
+  uv `exclude-newer = "7 days"`, pnpm `minimumReleaseAge`, Dependabot `cooldown` (security
+  updates are not delayed), and the same cutoff for tool versions (uv, pnpm, npm, Actions).
+- pnpm refuses trust downgrades (`trustPolicy: no-downgrade`), git/URL sub-dependencies and
+  unapproved install scripts; lockfiles are always installed with `--locked`/`--frozen-lockfile`.
+- Third-party GitHub Actions pinned to full commit SHAs; checkouts never persist the token.
+- Releases only start from a published GitHub Release, and the `pypi` and `npm` environments
+  wait for a maintainer's approval (deployments allowed from `v*` tags only).
+- PyPI and npm publish via Trusted Publishing (OIDC, no stored tokens); PyPI artifacts carry
+  SLSA build provenance and PEP 740 attestations, npm packages carry npm provenance, and the
+  Python distributions are signed with Sigstore on the GitHub Release.
 
 ## Security automation
 
@@ -103,9 +109,10 @@ This repository keeps security automation under `.github/`:
   Tuesdays at 04:15 UTC, and manual dispatch.
 - `.github/workflows/ci.yml` runs linting, type checks, Bandit, tests, coverage,
   dependency audit, package build, `twine check`, and install smoke testing.
-- `.github/workflows/release.yml` publishes tagged releases to PyPI via Trusted
-  Publishing, generates build provenance attestations, signs artifacts with Sigstore,
-  and creates GitHub Releases.
+- `.github/workflows/release.yml` runs when a GitHub Release is published: it checks the tag
+  matches both package versions, builds, and (after approval) publishes to PyPI and npm via
+  Trusted Publishing, generates build provenance attestations, and attaches Sigstore-signed
+  distributions to the release.
 - `.github/release.yml` configures GitHub's automatically generated release notes.
 - `.github/dependabot.yml` proposes dependency and GitHub Actions updates.
 
