@@ -28,7 +28,8 @@ down. Report vulnerabilities privately, as described in
 ## Code
 
 - CodeQL (Python and TypeScript), Bandit, OpenSSF Scorecard and CodeRabbit reviews on pull requests.
-- Connectors only call fixed `https://` hosts, redact tokens from every error message, and never log raw
+- Connectors only call fixed `https://` hosts (GitHub pagination follows `Link` URLs only on the API
+  host), redact tokens from every error message, and never log raw
   API payloads.
 - Config files hold environment variable *names*, never secrets.
 

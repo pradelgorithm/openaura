@@ -15,7 +15,8 @@ aura.config.yml + aura.md
    `both` runs weekly; the on-merge workflow sets `AURA_TRIGGER=on-merge`.
 2. **Gather.** An agent calls one tool per configured connector (`fetch_github`, `fetch_azuredevops`) and
    returns a typed `SignalsBundle`. If the agent fails, OpenAURA falls back to calling every connector
-   directly. If every connector fails or returns nothing, the run stops with exit code 2.
+   directly. If every source it returns failed or came back empty, the run stops with exit code 2. The
+   agent can also return a bundle with no sources at all; the run then continues with no signals.
 3. **Score.** An agent scores each configured KPI (`throughput`, `cycle_time`, `blockers`, `bug_count`,
    plus `custom_kpis`) into a `KPIScorecard`, using `no_signal` when there is no evidence.
 4. **Summarize.** An agent writes the `Brief`: executive summary, sprint activity, findings, risks with
@@ -62,7 +63,7 @@ Parity is enforced by tests, not code generation. Both test suites run every cas
 | `connectors/<source>/case.json` | the same recorded API responses produce the same signals |
 | `schemas/*.schema.json` | the TypeScript Zod models have the same fields and required fields |
 
-Python is the reference: `AURA_UPDATE_SHARED=1 uv run pytest` regenerates the golden files after a
+Python is the reference: `AURA_UPDATE_SHARED=1 uv run pytest` (from `python/`) regenerates the golden files after a
 deliberate change, and the TypeScript tests then have to match them. A third language only needs to
 read `shared/` and pass the same cases.
 

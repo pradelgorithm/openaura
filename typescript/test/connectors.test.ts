@@ -62,6 +62,18 @@ describe("degradation", () => {
     expect(JSON.stringify(signals)).not.toContain("ghp_secret");
   });
 
+  it("follows pagination links only on the API host", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response("[]", { headers: { link: '<http://evil.example/p2>; rel="next"' } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const connector = new GitHubConnector(GitHubConfig.parse({ repo: "a/b" }), "ghp_secret");
+    await connector.fetch(new Date("2026-04-16T00:00:00Z"));
+    const urls = fetchMock.mock.calls.map((call: unknown[]) => String(call[0]));
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.every((u) => u.startsWith("https://api.github.com/"))).toBe(true);
+  });
+
   it("requires tokens and https", () => {
     expect(() => GitHubConnector.fromConfig(GitHubConfig.parse({ repo: "a/b" }), {})).toThrow(
       ConnectorError,

@@ -28,8 +28,9 @@ Anything in `shared/` changes behavior for every language. After a deliberate ch
 prompt or the template, regenerate the golden files and review the diff:
 
 ```bash
-cd python && AURA_UPDATE_SHARED=1 uv run pytest
-cd ../typescript && pnpm exec vitest run
+# from the repository root
+(cd python && AURA_UPDATE_SHARED=1 uv run pytest)
+(cd typescript && pnpm exec vitest run)
 ```
 
 ## Live tests
@@ -39,8 +40,9 @@ connector must drop), runs the whole pipeline on a real model, and fails if the 
 is not among the signals. It costs money, so it only runs when asked:
 
 ```bash
-AURA_LIVE_TESTS=1 OPENROUTER_API_KEY=… uv run pytest tests/test_live.py -s
-AURA_LIVE_TESTS=1 OPENROUTER_API_KEY=… pnpm exec vitest run test/live.test.ts
+# from the repository root
+(cd python && AURA_LIVE_TESTS=1 OPENROUTER_API_KEY=… uv run pytest tests/test_live.py -s)
+(cd typescript && AURA_LIVE_TESTS=1 OPENROUTER_API_KEY=… pnpm exec vitest run test/live.test.ts)
 ```
 
 `AURA_LIVE_MODELS` picks models (comma-separated, e.g. `openrouter:openai/gpt-6.2-sol`) and

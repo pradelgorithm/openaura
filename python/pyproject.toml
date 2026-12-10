@@ -83,6 +83,8 @@ include = ["openaura", "tests", "PYPI.md", "LICENSE", "NOTICE", "pyproject.toml"
 [tool.uv]
 # Supply-chain cooldown: resolve only package versions published at least 7 days ago.
 exclude-newer = "7 days"
+# The version is read from __init__.py, so a bump there must reinstall the editable package.
+cache-keys = [{ file = "pyproject.toml" }, { file = "openaura/__init__.py" }]
 
 [tool.ruff]
 line-length = 100

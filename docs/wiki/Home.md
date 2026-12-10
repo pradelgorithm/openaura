@@ -1,8 +1,8 @@
 # OpenAURA
 
 OpenAURA writes an **evidence-based weekly project brief** from your delivery signals (merged PRs,
-closed issues, commits, blockers, releases, pipelines, sprints) and commits it to your repository as
-markdown. Every claim in the brief links to the signal it came from; missing data is reported as
+closed issues, commits, blockers, releases, pipelines, sprints) and writes it into your repository as
+markdown; a CI step (or you) commits it. Every claim in the brief links to the signal it came from; missing data is reported as
 missing, never invented.
 
 It ships as one CLI in two languages, with the same config, prompts, template and output:

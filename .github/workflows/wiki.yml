@@ -21,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: main            # a re-run of an older push must not roll the Wiki back
           persist-credentials: false
       - name: Mirror docs/wiki to the GitHub Wiki
         env:
@@ -31,6 +32,7 @@ jobs:
             echo "::warning::The wiki has no first page yet; create it once in the GitHub UI, then re-run."
             exit 0
           fi
+          sha=$(git rev-parse HEAD)
           git clone --quiet --depth 1 "$remote" "$RUNNER_TEMP/wiki"
           rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
           cd "$RUNNER_TEMP/wiki"
@@ -38,5 +40,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git diff --cached --quiet && { echo "Wiki already up to date."; exit 0; }
-          git commit --quiet -m "docs: sync from ${GITHUB_SHA}"
+          git commit --quiet -m "docs: sync from ${sha}"
           git push --quiet origin HEAD

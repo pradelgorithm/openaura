@@ -105,6 +105,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write      # commit the brief back
+      pull-requests: read  # GitHub connector
+      issues: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -117,7 +119,7 @@ jobs:
       - run: |
           git config user.name "aura-bot"
           git config user.email "aura@users.noreply.github.com"
-          git add aura-docs/
+          git add aura-docs/   # your output.folder
           git diff --staged --quiet || git commit -m "docs(aura): weekly brief $(date +%Y-%m-%d)"
           git push
 ```

@@ -19,7 +19,7 @@ Merging to `main` never publishes anything. A release takes three deliberate ste
 ## One-time setup
 
 - **PyPI:** a trusted publisher for `pradelgorithm/openaura`, workflow `release.yml`, environment `pypi`.
-- **npm:** `npm trust github openaura --file release.yml --repository pradelgorithm/openaura --environment npm --allow-publish --yes`
+- **npm** (npm 11.15.0 or newer): `npm trust github openaura --file release.yml --repository pradelgorithm/openaura --environment npm --allow-publish --yes`
   (needs your 2FA). A new entry expires if no CI publish uses it within two days.
 
 ## Troubleshooting
