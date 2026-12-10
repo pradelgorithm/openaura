@@ -17,7 +17,7 @@ signals. The repo holds one folder per language implementation plus a shared con
 ## Setup Commands
 
 - Python: `cd python && uv sync` (uv creates `.venv` from `uv.lock`)
-- Root tooling: `pnpm install` at the repo root (OpenSpec)
+- TypeScript and root tooling: `pnpm install` at the repo root (installs `typescript/` and OpenSpec)
 - Run the CLI locally: `cd python && uv run aura --help`
 
 ## Required Checks
@@ -36,6 +36,15 @@ Python checks run from `python/`:
 - Dependency audit: `uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --require-hashes -r /tmp/req.txt`
 - Specs (repo root): `pnpm openspec validate --all --strict`
 
+TypeScript checks run from `typescript/`:
+
+- Lint, format and types: `pnpm run check` (Biome + `tsc`)
+- Tests and coverage (includes the `shared/` golden cases): `pnpm exec vitest run --coverage`
+- Package smoke test: `pnpm pack`, then install the tarball outside the checkout and run `aura manifesto`
+
+Live tests (both languages) call a real model and cost money; they run only with
+`AURA_LIVE_TESTS=1` and `OPENROUTER_API_KEY` set.
+
 Changing anything in `shared/` changes the contract for every language: regenerate golden
 files with `AURA_UPDATE_SHARED=1 uv run pytest`, review the diff, and run every
 implementation's tests.
@@ -50,7 +59,7 @@ For docs-only changes, at minimum review the rendered Markdown where practical a
 - Use `pathlib` for filesystem paths.
 - Keep connector failures graceful: return warnings instead of crashing the pipeline.
 - Do not add raw provider SDK calls for LLMs; all model interactions go through
-  Pydantic AI.
+  Pydantic AI (Python) or the Vercel AI SDK (TypeScript).
 - Keep dependencies small and justified. Prefer the standard library or existing
   project dependencies.
 

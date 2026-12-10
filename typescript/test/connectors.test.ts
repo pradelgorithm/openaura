@@ -1,0 +1,92 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AzureDevOpsConnector } from "../src/connectors/azuredevops.js";
+import { ConnectorError, redact, requireHttps } from "../src/connectors/base.js";
+import { GitHubConnector } from "../src/connectors/github.js";
+import { AzureDevOpsConfig, GitHubConfig } from "../src/models.js";
+import { SHARED_DIR } from "../src/shared.js";
+import { type Route, serveFixtures } from "./helpers.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const CASES = join(SHARED_DIR, "cases", "connectors");
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/;
+
+/** Dates compare as instants; fetched_at and age_days depend on the wall clock. */
+function normalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normalize);
+  if (typeof value === "string" && ISO_DATETIME.test(value)) return new Date(value).toISOString();
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== "fetched_at" && key !== "age_days")
+        .map(([key, v]) => [key, normalize(v)]),
+    );
+  }
+  return value;
+}
+
+describe("connector cases", () => {
+  it.each(readdirSync(CASES).sort())("%s", async (name) => {
+    const read = (file: string) => JSON.parse(readFileSync(join(CASES, name, file), "utf8"));
+    const c = read("case.json") as {
+      source: string;
+      since: string;
+      base_url: string;
+      config: unknown;
+      org: string;
+      project: string;
+      routes: Route[];
+    };
+    const fetchMock = serveFixtures(c.base_url, c.routes);
+    const connector =
+      c.source === "github"
+        ? new GitHubConnector(GitHubConfig.parse(c.config), "test")
+        : new AzureDevOpsConnector(AzureDevOpsConfig.parse(c.config), c.org, c.project, "test");
+    const signals = await connector.fetch(new Date(c.since));
+    expect(normalize(signals)).toEqual(normalize(read("expected.json")));
+    expect(fetchMock).toHaveBeenCalled();
+  });
+});
+
+describe("degradation", () => {
+  it("returns an error set and never leaks the token", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("nope", { status: 401, statusText: "Unauthorized" })),
+    );
+    const connector = new GitHubConnector(GitHubConfig.parse({ repo: "a/b" }), "ghp_secret");
+    const signals = await connector.fetchSafely(new Date("2026-04-16T00:00:00Z"));
+    expect(signals.error_message).toContain("401");
+    expect(JSON.stringify(signals)).not.toContain("ghp_secret");
+  });
+
+  it("requires tokens and https", () => {
+    expect(() => GitHubConnector.fromConfig(GitHubConfig.parse({ repo: "a/b" }), {})).toThrow(
+      ConnectorError,
+    );
+    expect(() =>
+      AzureDevOpsConnector.fromConfig(AzureDevOpsConfig.parse({}), { AZURE_DEVOPS_ORG: "o" }),
+    ).toThrow(/AZURE_DEVOPS_PROJECT, AZURE_DEVOPS_TOKEN/);
+    expect(() => requireHttps("http://example.com")).toThrow(ConnectorError);
+    const redacted = redact("Authorization: Bearer abc123 and basic xyz, authorization=raw");
+    expect(redacted).not.toMatch(/abc123|xyz|raw/);
+  });
+
+  it("keeps Azure DevOps going when an optional section fails", async () => {
+    serveFixtures("https://dev.azure.com/acme/demo", [
+      { method: "POST", path: "/_apis/wit/wiql", fixtures: ["azuredevops/wiql_completed"] },
+      {
+        method: "POST",
+        path: "/_apis/wit/workitemsbatch",
+        fixtures: ["azuredevops/workitemsbatch_completed"],
+      },
+    ]);
+    const connector = new AzureDevOpsConnector(AzureDevOpsConfig.parse({}), "acme", "demo", "test");
+    const signals = await connector.fetch(new Date("2026-04-16T00:00:00Z"));
+    expect(signals.error_message).toBeNull();
+    expect(signals.completed_work_items).toHaveLength(2);
+    expect(signals.pipeline_runs).toEqual([]);
+  });
+});

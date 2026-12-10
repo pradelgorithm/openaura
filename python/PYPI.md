@@ -19,7 +19,7 @@ This page is the technical package reference. The human/product README lives in 
 ## Requirements
 
 - Python 3.12 or newer
-- A model provider key for Anthropic or OpenAI
+- A model key: Anthropic, OpenAI, Google Gemini, or one OpenRouter key for any of them
 - At least one signal connector, currently GitHub or Azure DevOps
 
 The project CI verifies Python 3.12, 3.13, 3.14, and 3.15.

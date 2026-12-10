@@ -8,6 +8,7 @@ import httpx
 import pytest
 import respx
 
+from openaura.connectors.base import _redact
 from openaura.connectors.github import GitHubConnector
 from openaura.models.config import GitHubConfig
 from tests.conftest import load_fixture
@@ -84,3 +85,10 @@ async def test_github_from_config_missing_token():
         with pytest.raises(Exception) as exc:
             GitHubConnector.from_config(client, config, env={})
         assert "NOPE" in str(exc.value)
+
+
+def test_redact_hides_tokens_after_the_authorization_scheme():
+    redacted = _redact("Authorization: Bearer abc123 and basic xyz, authorization=raw")
+    assert "abc123" not in redacted
+    assert "xyz" not in redacted
+    assert "raw" not in redacted

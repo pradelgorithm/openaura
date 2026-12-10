@@ -1,0 +1,65 @@
+{
+  "name": "openaura",
+  "version": "0.2.0",
+  "description": "Evidence-based weekly project briefs from GitHub and Azure DevOps signals, written by an LLM and committed by your CI.",
+  "license": "Apache-2.0",
+  "author": "OpenAURA contributors",
+  "type": "module",
+  "bin": {
+    "aura": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "_shared"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pradelgorithm/openaura.git",
+    "directory": "typescript"
+  },
+  "homepage": "https://github.com/pradelgorithm/openaura#readme",
+  "bugs": {
+    "url": "https://github.com/pradelgorithm/openaura/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "devops",
+    "ci",
+    "reporting",
+    "weekly-brief",
+    "github",
+    "azure-devops",
+    "anthropic",
+    "openai",
+    "gemini",
+    "openrouter"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "biome ci . && tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "rm -rf _shared && mkdir _shared && cp -R ../shared/prompts ../shared/templates ../shared/schemas _shared/ && pnpm run build",
+    "postpack": "rm -rf _shared"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.119",
+    "@ai-sdk/google": "4.0.137",
+    "@ai-sdk/openai": "4.0.133",
+    "@openrouter/ai-sdk-provider": "3.1.0",
+    "ai": "7.1.4",
+    "liquidjs": "10.31.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

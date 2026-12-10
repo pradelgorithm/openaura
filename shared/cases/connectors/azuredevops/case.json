@@ -1,0 +1,17 @@
+{
+  "source": "azuredevops",
+  "since": "2026-04-16T00:00:00Z",
+  "base_url": "https://dev.azure.com/acme/demo",
+  "org": "acme",
+  "project": "demo",
+  "config": {"team": "Demo Team", "repos": ["backend"]},
+  "routes": [
+    {"method": "POST", "path": "/_apis/wit/wiql", "fixtures": ["azuredevops/wiql_completed", "azuredevops/wiql_blocked"]},
+    {"method": "POST", "path": "/_apis/wit/workitemsbatch", "fixtures": ["azuredevops/workitemsbatch_completed", "azuredevops/workitemsbatch_blocked"]},
+    {"method": "GET", "path": "/_apis/git/repositories/backend/pullrequests", "fixtures": ["azuredevops/pullrequests"]},
+    {"method": "GET", "path": "/Demo Team/_apis/work/teamsettings/iterations", "fixtures": ["azuredevops/iterations_current"]},
+    {"method": "GET", "path": "/Demo Team/_apis/work/teamsettings/iterations/iter-42/workitems", "fixtures": ["azuredevops/iteration_workitems"]},
+    {"method": "GET", "path": "/_apis/pipelines", "fixtures": ["azuredevops/pipelines"]},
+    {"method": "GET", "path": "/_apis/pipelines/5/runs", "fixtures": ["azuredevops/pipeline_runs"]}
+  ]
+}

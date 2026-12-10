@@ -1,0 +1,14 @@
+{
+  "source": "github",
+  "since": "2026-04-16T00:00:00Z",
+  "base_url": "https://api.github.com",
+  "config": {"repo": "openaura/openaura"},
+  "routes": [
+    {"method": "GET", "path": "/repos/openaura/openaura/pulls", "fixtures": ["github/pulls_closed"]},
+    {"method": "GET", "path": "/repos/openaura/openaura/issues", "query": {"state": "closed"}, "fixtures": ["github/issues_closed"]},
+    {"method": "GET", "path": "/repos/openaura/openaura/commits", "fixtures": ["github/commits"]},
+    {"method": "GET", "path": "/repos/openaura/openaura/issues", "query": {"state": "open", "labels": "blocker"}, "fixtures": ["github/issues_open_blocker"]},
+    {"method": "GET", "path": "/repos/openaura/openaura/issues", "query": {"state": "open", "labels": "bug"}, "fixtures": ["github/issues_open_bug"]},
+    {"method": "GET", "path": "/repos/openaura/openaura/releases", "fixtures": ["github/releases"]}
+  ]
+}

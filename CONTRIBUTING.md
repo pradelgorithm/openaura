@@ -11,7 +11,8 @@ below keep it that way.
 - **One contract, every language.** Prompts, the brief template, schemas, fixtures and golden
   cases live in `shared/`. Change them there, never in a language folder, and run every
   implementation's tests.
-- **No raw LLM calls.** Every LLM interaction in Python goes through Pydantic AI. PRs that add
+- **No raw LLM calls.** Every LLM interaction goes through Pydantic AI (Python) or the Vercel AI SDK
+  (TypeScript). PRs that add
   provider SDK calls like `anthropic.messages.create(...)` or `client.responses.create(...)`
   will be rejected.
 - **No secrets in config.** Config files hold env var *names*, never values.
@@ -41,6 +42,9 @@ uv run bandit -r openaura -ll                       # security lint
 uv run pytest --cov=openaura --cov-fail-under=80    # tests, shared golden cases, coverage
 uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --require-hashes -r /tmp/req.txt
 ```
+
+For the TypeScript package, from `typescript/`: `pnpm run check` (Biome + `tsc`) and
+`pnpm exec vitest run --coverage`.
 
 When you change a model, a prompt or the template on purpose, regenerate the shared golden
 files with `AURA_UPDATE_SHARED=1 uv run pytest` and review the diff. From the repo root,
