@@ -8,4 +8,4 @@
 
 ## 3. Close
 
-- [ ] 3.1 Archive this change as the last commit.
+- [x] 3.1 Archive this change as the last commit.

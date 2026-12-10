@@ -17,4 +17,4 @@ The TypeScript CLI pins TypeScript 7.0.2, the native compiler. Many teams and co
 - Supersedes: -
 - PRs: -
 - Source: -
-- Status: open
+- Status: shipped
