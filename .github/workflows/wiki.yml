@@ -28,10 +28,6 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
-          if ! git ls-remote "$remote" >/dev/null 2>&1; then
-            echo "::warning::The wiki has no first page yet; create it once in the GitHub UI, then re-run."
-            exit 0
-          fi
           sha=$(git rev-parse HEAD)
           git clone --quiet --depth 1 "$remote" "$RUNNER_TEMP/wiki"
           rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"

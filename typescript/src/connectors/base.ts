@@ -70,6 +70,7 @@ export async function httpRequest(
           ? options.headers
           : { ...options.headers, "Content-Type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      redirect: "error", // like httpx in the Python build: a redirect never takes the token elsewhere
       signal: AbortSignal.timeout(30_000),
     });
   } catch (err) {

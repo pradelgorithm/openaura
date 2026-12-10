@@ -11,8 +11,8 @@
 
 OpenAURA is a CI-native CLI that turns a week of delivery signals (merged PRs, closed issues,
 commits, blockers, releases, pipelines, sprints) into an evidence-based project brief, and writes it
-as markdown into `aura-docs/`. Every claim in the brief links to the signal it came from; missing data
-is reported as missing, never invented.
+as markdown into `aura-docs/`. The agents are instructed to link every claim to the signal it came from
+and to report missing data as missing, never invented.
 
 This is the TypeScript build of OpenAURA. It reads the same `aura.config.yml`, uses the same prompts and
 template, and passes the same golden tests as the Python package

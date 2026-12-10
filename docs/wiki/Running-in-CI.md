@@ -46,6 +46,8 @@ jobs:
 ```
 
 Pin actions to commit SHAs in production workflows, and only pass the model key your `model` needs.
+If your default branch requires pull requests, `git push` is rejected: push the brief to a branch and
+open a pull request instead (for example with `gh pr create`, which needs `pull-requests: write`).
 
 ## On-merge briefs
 

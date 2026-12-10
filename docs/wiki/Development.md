@@ -36,8 +36,8 @@ prompt or the template, regenerate the golden files and review the diff:
 ## Live tests
 
 Both languages have a live test that generates a random week of GitHub activity (including noise the
-connector must drop), runs the whole pipeline on a real model, and fails if the brief cites any URL that
-is not among the signals. It costs money, so it only runs when asked:
+connector must drop), runs the whole pipeline on a real model, and fails if a URL in the brief's evidence
+trail or risk evidence is not among the signals (prose and KPI references are not checked). It costs money, so it only runs when asked:
 
 ```bash
 # from the repository root
