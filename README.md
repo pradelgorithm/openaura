@@ -325,7 +325,11 @@ The repository holds one folder per language plus a shared contract:
 
 ## License
 
-Apache 2.0 — see [`LICENSE`](LICENSE).
+Apache 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+
+Forking or redistributing OpenAURA is welcome. The license asks you to keep the copyright notices,
+ship a copy of `LICENSE`, mark files you changed, and include the credits in `NOTICE`
+(Apache-2.0 section 4).
 
 ---
 

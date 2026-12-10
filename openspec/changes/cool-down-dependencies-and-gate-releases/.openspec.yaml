@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Nothing younger than a week enters the build, nothing publishes without a GitHub Release and a maintainer's approval, and forks keep the project's credit.
+affected_areas:
+  - repo-layout

@@ -1,9 +1,10 @@
 name: Release
 
+# Publishing starts only when a maintainer publishes a GitHub Release: merging to main or pushing a
+# tag never publishes. The `pypi` and `npm` environments also wait for a maintainer's approval.
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -16,13 +17,23 @@ jobs:
       id-token: write
       contents: read
       attestations: write
-    outputs:
-      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release tag matches both package versions
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          py=$(grep -m1 '^version = ' python/pyproject.toml | cut -d'"' -f2)
+          js=$(node -p "require('./typescript/package.json').version")
+          if [ "$TAG" != "v$py" ] || [ "$TAG" != "v$js" ]; then
+            echo "::error::release $TAG does not match PyPI $py / npm $js"
+            exit 1
+          fi
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: "0.13.14"
+          version: "0.13.12"
           python-version: "3.12"
       - name: Build sdist, then the wheel from the sdist
         run: |
@@ -32,11 +43,6 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: "dist/*"
-      - name: Compute hashes
-        id: hash
-        run: |
-          cd dist
-          echo "hashes=$(sha256sum * | base64 -w0)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
@@ -60,6 +66,7 @@ jobs:
 
   publish-npm:
     name: Publish to npm
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: npm
@@ -69,27 +76,29 @@ jobs:
       id-token: write       # npm trusted publishing (OIDC) and provenance, no NPM_TOKEN
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
           cache: pnpm
+      - name: Pinned npm (at least a week old)
+        run: npm install -g npm@12.2.3
       - run: pnpm install --frozen-lockfile
-      - name: Tag matches the package version
-        run: test "v$(node -p "require('./typescript/package.json').version")" = "$GITHUB_REF_NAME"
       - run: pnpm -C typescript run check && pnpm -C typescript exec vitest run
       - name: Publish
         working-directory: typescript
         run: npm publish --provenance --access public
 
-  github-release:
-    name: Create signed GitHub Release
+  release-assets:
+    name: Sign and attach the Python distributions
     needs: [build, publish-pypi]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
+      contents: write       # attach assets to the published release
+      id-token: write       # sigstore signing
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -98,8 +107,8 @@ jobs:
       - uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9  # v3.5.0
         with:
           inputs: ./dist/*.tar.gz ./dist/*.whl
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
-        with:
-          name: ${{ github.ref_name }}
-          files: dist/*
-          generate_release_notes: true
+      - name: Attach the distributions to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.tar.gz dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"

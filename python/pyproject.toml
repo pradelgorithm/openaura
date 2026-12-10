@@ -9,7 +9,7 @@ description = "Agentic Updates, Reviews, and Accountability — CI-native weekly
 readme = "PYPI.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "OpenAURA contributors" }]
 keywords = ["ai", "agents", "devops", "pydantic-ai", "ci", "reporting", "openai", "anthropic", "gemini", "openrouter"]
 classifiers = [
@@ -27,7 +27,7 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-    "pydantic-ai-slim[anthropic,google,openai,openrouter]==2.80.0",
+    "pydantic-ai-slim[anthropic,google,openai,openrouter]==2.78.0",
     "pydantic>=2.14,<3",
     "httpx>=0.29,<1",
     "typer>=0.29,<1",
@@ -46,7 +46,7 @@ dev = [
     "mypy>=2.4.1",
     "bandit>=1.9.4",
     "pip-audit>=2.10.1",
-    "types-PyYAML>=6.0.12.20261206",
+    "types-PyYAML>=6.0.12.20261122",
 ]
 
 [project.urls]
@@ -63,7 +63,7 @@ packages = ["openaura"]
 exclude = ["openaura/_shared/cases", "openaura/_shared/fixtures"]  # test data stays in the sdist
 
 [tool.hatch.build.targets.sdist]
-include = ["openaura", "tests", "PYPI.md", "LICENSE", "pyproject.toml"]
+include = ["openaura", "tests", "PYPI.md", "LICENSE", "NOTICE", "pyproject.toml"]
 
 # shared/ sits outside this project; the sdist carries a copy inside the package, and the wheel
 # (always built from the sdist by `uv build`) picks it up from there. See openaura/shared.py.
@@ -76,6 +76,10 @@ include = ["openaura", "tests", "PYPI.md", "LICENSE", "pyproject.toml"]
 "../CONTRIBUTING.md" = "CONTRIBUTING.md"
 "../CODE_OF_CONDUCT.md" = "CODE_OF_CONDUCT.md"
 "../aura.config.example.yml" = "aura.config.example.yml"
+
+[tool.uv]
+# Supply-chain cooldown: resolve only package versions published at least 7 days ago.
+exclude-newer = "7 days"
 
 [tool.ruff]
 line-length = 100

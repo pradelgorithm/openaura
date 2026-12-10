@@ -74,6 +74,10 @@ For docs-only changes, at minimum review the rendered Markdown where practical a
   shell execution unless there is a clear need and arguments are safely structured.
 - When adding dependencies, verify that the package exists, is maintained, and is
   compatible with the Apache-2.0 license and this project's supply-chain expectations.
+- Every dependency and tool version must be at least 7 days old (uv `exclude-newer`, pnpm
+  `minimumReleaseAge` and Dependabot `cooldown` enforce it). Never add exclusions to get around it.
+- Never publish packages, push tags or create releases; releases start from a GitHub Release a
+  maintainer publishes, and publishing needs a maintainer's approval.
 
 ## Agentic Development Policy
 
