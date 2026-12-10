@@ -63,6 +63,12 @@ def test_required_env_vars_uses_google_key_for_gemini_models():
     assert cli._required_env_vars(config) == ["GOOGLE_API_KEY", "GITHUB_TOKEN"]
 
 
+def test_required_env_vars_uses_openrouter_key_for_openrouter_models():
+    config = _config().model_copy(update={"model": "openrouter:openai/gpt-6.2-sol"})
+
+    assert cli._required_env_vars(config) == ["OPENROUTER_API_KEY", "GITHUB_TOKEN"]
+
+
 def test_validate_command_reports_missing_config(tmp_path):
     runner = CliRunner()
 

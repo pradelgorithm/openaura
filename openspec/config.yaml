@@ -5,7 +5,7 @@ context: |
 
   Repo: Open AURA, a CLI that writes evidence-based weekly project briefs from delivery signals.
   It ships one implementation per language from one repo: `python/` (PyPI `open-aura`) and, later,
-  `typescript/` (npm `open-aura`). `shared/` holds the language-neutral contract every
+  `typescript/` (npm `openaura`). `shared/` holds the language-neutral contract every
   implementation reads and tests against: prompts, templates, JSON schemas, fixtures and golden
   cases. Read AGENTS.md first. PRs target `main`.
 

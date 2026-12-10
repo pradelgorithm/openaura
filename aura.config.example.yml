@@ -12,9 +12,11 @@ schedule: "friday-5pm"     # documentation only — the real cron lives in your 
 # - Anthropic: set ANTHROPIC_API_KEY in CI
 # - OpenAI: set OPENAI_API_KEY in CI
 # - Google Gemini: set GOOGLE_API_KEY in CI
+# - OpenRouter (any vendor, one key): set OPENROUTER_API_KEY in CI
 model: "anthropic:claude-sonnet-5-5"
 # model: "openai:gpt-6.2-sol"
 # model: "google:gemini-4-neon"       # or google:gemini-4-hydrogen (cheaper, has a free tier)
+# model: "openrouter:anthropic/claude-sonnet-5.5"   # any https://openrouter.ai/models slug
 
 signals:
   # Enable at least one source. Remove a block to disable that connector.
