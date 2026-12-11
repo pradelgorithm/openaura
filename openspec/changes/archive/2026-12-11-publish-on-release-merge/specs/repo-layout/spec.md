@@ -1,6 +1,11 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: Releases need a published GitHub Release and approval`
+- TO: `### Requirement: Only the release workflow publishes, from a v* tag`
+
 ## MODIFIED Requirements
 
-### Requirement: Releases need a published GitHub Release and approval
+### Requirement: Only the release workflow publishes, from a v* tag
 Packages SHALL be published only by the release workflow, only for a published GitHub Release whose
 `v*` tag equals `v` plus both package versions, and only from the `pypi` and `npm` environments, which
 accept `v*` tags only. Merging an ordinary PR to `main` or pushing a tag SHALL NOT publish anything.
@@ -15,12 +20,13 @@ accept `v*` tags only. Merging an ordinary PR to `main` or pushing a tag SHALL N
 
 ### Requirement: Releases are prepared by a release PR
 A release PR SHALL bump the Python and npm versions together and update `CHANGELOG.md` from the
-Conventional Commits merged since the last release, and the required checks SHALL run on it. Merging
+Conventional Commits merged since the last release, and with the release GitHub App configured its
+required checks SHALL run on it as on any PR. Merging
 it SHALL publish the GitHub Release with its `v*` tag and start the release workflow, which publishes to
 PyPI and npm without further approval.
 
 #### Scenario: A feature is merged
-- **WHEN** a `feat:` PR is merged to `main` after 0.2.0
+- **WHEN** a `feat:` PR is merged to `main` after 0.2.0, with the release GitHub App configured
 - **THEN** the release PR proposes 0.3.0 in both packages and in `CHANGELOG.md`, its required checks run, and nothing is published
 
 #### Scenario: The release PR is merged
