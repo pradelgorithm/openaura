@@ -82,7 +82,7 @@ function probes(cfg: AuraConfig, env: Env) {
       checks.push([
         `github ${path}`,
         `${base}/${path}?per_page=1`,
-        { Authorization: `Bearer ${env[g.token_env]}` },
+        { "X-GitHub-Api-Version": "2026-03-10", Authorization: `Bearer ${env[g.token_env]}` },
       ]);
   }
   if (lab) {

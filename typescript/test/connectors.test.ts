@@ -153,6 +153,10 @@ it("keeps GitLab pagination on the project and flags missing sections", async ()
           },
         ]);
       }
+      if (url.pathname.endsWith("/releases"))
+        return Response.json([
+          { tag_name: "private", released_at: "2026-01-02T00:00:00Z", _links: { self: "invalid" } },
+        ]);
       if (url.pathname.endsWith("/pipelines")) return new Response("private", { status: 403 });
       return Response.json([]);
     }),
@@ -161,7 +165,7 @@ it("keeps GitLab pagination on the project and flags missing sections", async ()
     GitLabConfig.parse({ project: "123" }),
     "test",
   ).fetchSafely(new Date("2026-01-01"));
-  expect(data.warnings).toEqual(["pipelines: unavailable"]);
+  expect(data.warnings).toEqual(["releases: unavailable", "pipelines: unavailable"]);
   expect(pages).toEqual(["1", "2"]);
   expect(data.merged_prs).toHaveLength(1);
   expect(data.error_message).toBeNull();

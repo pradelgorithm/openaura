@@ -53,7 +53,7 @@ def probes(cfg: AuraConfig, env: dict[str, str]) -> list[tuple[str, str, dict[st
     checks = []
     if g := cfg.signals.github:
         base = "https://api.github.com/repos/" + quote(g.repo, safe="/")
-        auth = {"Authorization": "Bearer " + env[g.token_env]}
+        auth = {"Authorization": "Bearer " + env[g.token_env], "X-GitHub-Api-Version": "2026-03-10"}
         for path in ["pulls", "issues", "commits"]:
             checks.append(("github " + path, base + "/" + path + "?per_page=1", auth))
     if lab := cfg.signals.gitlab:

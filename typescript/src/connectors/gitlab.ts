@@ -1,4 +1,15 @@
-import { type GitLabConfig, isEmpty, SignalSet, type SignalSet as Signals } from "../models.js";
+import {
+  ClosedIssue,
+  Commit,
+  type GitLabConfig,
+  isEmpty,
+  MergedPR,
+  OpenBlocker,
+  PipelineRun,
+  Release,
+  SignalSet,
+  type SignalSet as Signals,
+} from "../models.js";
 import { fetchSafely, httpRequest } from "./base.js";
 
 export const projectUrl = (project: string) =>
@@ -71,61 +82,73 @@ export class GitLabConnector {
     const source = "gitlab" as const;
     const url = row.web_url;
     if (section === "merged" && Date.parse(row.merged_at) >= start)
-      result.merged_prs.push({
-        source,
-        title: row.title,
-        author: row.author?.username ?? "unknown",
-        created_at: row.created_at ?? null,
-        merged_at: row.merged_at,
-        url,
-        labels: row.labels ?? [],
-      });
+      result.merged_prs.push(
+        MergedPR.parse({
+          source,
+          title: row.title,
+          author: row.author?.username ?? "unknown",
+          created_at: row.created_at ?? null,
+          merged_at: row.merged_at,
+          url,
+          labels: row.labels ?? [],
+        }),
+      );
     if (section === "closed" && Date.parse(row.closed_at) >= start)
-      result.closed_issues.push({
-        source,
-        title: row.title,
-        closed_at: row.closed_at,
-        url,
-        labels: row.labels ?? [],
-        assignee: row.assignees?.[0]?.username ?? null,
-      });
+      result.closed_issues.push(
+        ClosedIssue.parse({
+          source,
+          title: row.title,
+          closed_at: row.closed_at,
+          url,
+          labels: row.labels ?? [],
+          assignee: row.assignees?.[0]?.username ?? null,
+        }),
+      );
     if (section === "opened")
-      result.open_blockers.push({
-        source,
-        title: row.title,
-        created_at: row.created_at,
-        age_days: Math.floor((Date.now() - Date.parse(row.created_at)) / 86400000),
-        url,
-        label_or_tag: "blocker",
-      });
+      result.open_blockers.push(
+        OpenBlocker.parse({
+          source,
+          title: row.title,
+          created_at: row.created_at,
+          age_days: Math.floor((Date.now() - Date.parse(row.created_at)) / 86400000),
+          url,
+          label_or_tag: "blocker",
+        }),
+      );
     if (section === "repository/commits" && Date.parse(row.committed_date) >= start)
-      result.commits.push({
-        source,
-        sha: row.id.slice(0, 7),
-        message: row.title.slice(0, 280),
-        author: row.author_name,
-        timestamp: row.committed_date,
-        url,
-      });
+      result.commits.push(
+        Commit.parse({
+          source,
+          sha: row.id.slice(0, 7),
+          message: row.title.slice(0, 280),
+          author: row.author_name,
+          timestamp: row.committed_date,
+          url,
+        }),
+      );
     if (section === "releases" && !row.upcoming_release && Date.parse(row.released_at) >= start)
-      result.releases.push({
-        source,
-        tag: row.tag_name,
-        name: row.name || row.tag_name,
-        published_at: row.released_at,
-        url: row._links.self,
-      });
+      result.releases.push(
+        Release.parse({
+          source,
+          tag: row.tag_name,
+          name: row.name || row.tag_name,
+          published_at: row.released_at,
+          url: row._links.self,
+        }),
+      );
     if (section === "pipelines" && ["success", "failed", "canceled"].includes(row.status)) {
       if (!Number.isSafeInteger(row.id)) throw new Error("Invalid pipeline ID");
       const detail = (await (await this.get(`pipelines/${row.id}`)).json()) as Row;
       if (Date.parse(detail.finished_at) >= start)
-        result.pipeline_runs.push({
-          source,
-          pipeline_name: row.name || row.ref,
-          result: row.status === "success" ? "succeeded" : row.status,
-          finish_time: detail.finished_at,
-          url,
-        });
+        result.pipeline_runs.push(
+          PipelineRun.parse({
+            source,
+            pipeline_name: row.name || row.ref,
+            result: row.status === "success" ? "succeeded" : row.status,
+            finish_time: detail.finished_at,
+            url,
+          }),
+        );
     }
   }
 }
