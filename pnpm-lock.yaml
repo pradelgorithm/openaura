@@ -195,8 +195,8 @@ importers:
         specifier: 4.0.114
         version: 4.0.114(zod@4.6.7)
       '@ai-sdk/google':
-        specifier: 4.0.131
-        version: 4.0.131(zod@4.6.7)
+        specifier: 4.0.132
+        version: 4.0.132(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: 4.0.129
         version: 4.0.129(zod@4.6.7)
@@ -246,8 +246,8 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google@4.0.131':
-    resolution: {integrity: sha512-Xs1v9owK9S0dc4lvxd0hcbX/bMq+3qCuOD3v5+YV7bNVzbe0AWHkUSPIiWf8jf+cV1hp/cF66z+40ARFr7IlLg==}
+  '@ai-sdk/google@4.0.132':
+    resolution: {integrity: sha512-kuajpfojt+3eCbNzxm/I1wH9+YMKEVsKDXEYpbimQJ0Oc0GniLEApigR3uj7iX17qGPe0veL3ENUHrFZeghJ5A==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -1283,7 +1283,7 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/google@4.0.131(zod@4.6.7)':
+  '@ai-sdk/google@4.0.132(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
