@@ -1,0 +1,17 @@
+{
+  "config": {
+    "project": "Payments",
+    "model": "openai:ft:gpt-4o:acme-payments:private:abc123",
+    "signals": {
+      "github": {
+        "repo": "acme/payments"
+      }
+    }
+  },
+  "trigger": "weekly",
+  "dry_run": false,
+  "exit_code": 3,
+  "env": {
+    "TF_BUILD": "True"
+  }
+}

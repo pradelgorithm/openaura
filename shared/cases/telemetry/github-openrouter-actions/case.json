@@ -1,0 +1,22 @@
+{
+  "config": {
+    "project": "Landings",
+    "model": "openrouter:anthropic/claude-sonnet-5.5",
+    "signals": {
+      "github": {
+        "repo": "acme/landings"
+      }
+    },
+    "custom_kpis": [
+      "deploys"
+    ]
+  },
+  "trigger": "weekly",
+  "dry_run": false,
+  "exit_code": 0,
+  "env": {
+    "GITHUB_ACTIONS": "true",
+    "CI": "true",
+    "GITHUB_TOKEN": "never-sent"
+  }
+}

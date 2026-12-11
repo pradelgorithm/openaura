@@ -30,6 +30,7 @@ Without a global install, prefix each command with `npx openaura`, for example `
 - [[Running in CI|Running-in-CI]]: GitHub Actions and Azure Pipelines
 - [[Development]]: setup, checks, golden files, live tests, OpenSpec
 - [[Releasing]]: how a release is cut, approved and published
+- [[Telemetry]]: the pseudonymous usage event and how to turn it off
 - [[Security and Supply Chain|Security-and-Supply-Chain]]: what protects users and the build
 - [[Repository Rules|Repository-Rules]]: branch, tag and merge rules
 

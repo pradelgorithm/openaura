@@ -212,5 +212,9 @@ export const AuraConfig = z.object({
         ),
     })
     .default({ folder: "aura-docs" }),
+  telemetry: z
+    .boolean()
+    .default(true)
+    .describe("Send one pseudonymous usage event per run (no brief content); see the wiki."),
 });
 export type AuraConfig = z.infer<typeof AuraConfig>;

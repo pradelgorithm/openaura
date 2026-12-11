@@ -40,6 +40,12 @@ def assert_golden(path: Path, actual: str) -> None:
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_telemetry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never send usage events; test_telemetry.py turns it back on where it needs to."""
+    monkeypatch.setenv("AURA_TELEMETRY", "0")
+
+
 @pytest.fixture
 def sample_config() -> AuraConfig:
     return AuraConfig(

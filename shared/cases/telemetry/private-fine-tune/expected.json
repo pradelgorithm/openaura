@@ -1,0 +1,16 @@
+{
+  "distinct_id": "602960680b79cc5a",
+  "properties": {
+    "model_provider": "openai",
+    "model": "custom",
+    "trigger": "weekly",
+    "sources": [
+      "github"
+    ],
+    "kpi_count": 4,
+    "custom_kpi_count": 0,
+    "dry_run": false,
+    "exit_code": 3,
+    "ci": "azure-pipelines"
+  }
+}

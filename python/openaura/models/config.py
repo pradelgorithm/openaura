@@ -74,6 +74,11 @@ class AuraConfig(BaseModel):
     )
     custom_kpis: list[str] = Field(default_factory=list)
     output: OutputConfig = Field(default_factory=OutputConfig)
+    telemetry: bool = Field(
+        default=True,
+        strict=True,  # like the TypeScript build: "false" or 0 is an error, not off
+        description="Send one pseudonymous usage event per run (no brief content); see the wiki.",
+    )
 
     @classmethod
     def from_yaml(cls, path: Path) -> AuraConfig:

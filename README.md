@@ -294,6 +294,12 @@ Next Friday at 17:00 UTC, your first brief lands in `aura-docs/`.
 | `aura validate` | Check config + env vars; no API or LLM calls |
 | `aura manifesto` | Print the bundled AURA Protocol manifesto |
 
+## Telemetry
+
+OpenAURA sends one pseudonymous usage event per run (version, model, sources, exit code; never brief
+content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Details:
+[Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
+
 ## Contributing
 
 Contributions welcome — please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.

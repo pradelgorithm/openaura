@@ -126,6 +126,12 @@ jobs:
 
 Pin actions to commit SHAs in production workflows.
 
+## Telemetry
+
+OpenAURA sends one pseudonymous usage event per run (version, model, sources, exit code; never brief
+content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Details:
+[Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
+
 ## Links
 
 - Source: https://github.com/pradelgorithm/openaura
