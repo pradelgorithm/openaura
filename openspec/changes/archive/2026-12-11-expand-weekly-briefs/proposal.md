@@ -20,6 +20,6 @@ Both packages, shared data contracts, documentation and offline tests. No new de
 
 - Follows: refresh-readme-platform-guide
 - Supersedes: -
-- PRs: -
+- PRs: #37
 - Source: -
 - Status: open

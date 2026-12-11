@@ -1,0 +1,6 @@
+# Tasks
+
+- [x] 1. Integrate GitLab in both languages, shared fixtures and telemetry coverage. (PR #37)
+- [x] 2. Implement and test deterministic built-in KPIs and weekly comparisons. (PR #37)
+- [x] 3. Ship init, doctor and demo, with parity and safety tests. (PR #37)
+- [x] 4. Update documentation, regenerate and review golden cases, run full checks and package tests. (PR #37)
