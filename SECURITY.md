@@ -93,7 +93,8 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
 - pnpm refuses trust downgrades (`trustPolicy: no-downgrade`), git/URL sub-dependencies and
   unapproved install scripts; lockfiles are always installed with `--locked`/`--frozen-lockfile`.
 - Third-party GitHub Actions pinned to full commit SHAs; checkouts never persist the token.
-- Only merging the release PR (or a release a maintainer publishes) publishes, and only from the
+- Only merging the release PR, a release a maintainer publishes, or a maintainer re-running the
+  release workflow on a published release's tag (`workflow_dispatch`) publishes, and only from the
   `pypi` and `npm` environments, which accept `v*` tags only.
 - PyPI and npm publish via Trusted Publishing (OIDC, no stored tokens); PyPI artifacts carry
   SLSA build provenance and PEP 740 attestations, npm packages carry npm provenance, and the

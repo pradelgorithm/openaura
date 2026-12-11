@@ -14,9 +14,6 @@ permissions: read-all
 jobs:
   analysis:
     name: Scorecard analysis
-    # Scorecard refuses non-default branches outside pull_request events; skipping (which counts as
-    # passing) lets the release PR's dispatched checks report.
-    if: github.event_name != 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       security-events: write

@@ -1,11 +1,12 @@
 name: Release PR
 
 # Keeps a "release PR" open that bumps both package versions and CHANGELOG.md from the
-# Conventional Commits merged to main. Merging it publishes the GitHub Release and its tag, then
-# starts release.yml on that tag, which publishes to PyPI and npm.
+# Conventional Commits merged to main. Merging it publishes the GitHub Release and its tag, and that
+# release starts release.yml, which publishes to PyPI and npm.
 #
-# Anything this job creates with the workflow token starts no workflows, except workflow_dispatch:
-# so it dispatches the release, and the required checks for its own PR, explicitly.
+# It acts as the release GitHub App (vars.RELEASE_APP_CLIENT_ID, secrets.RELEASE_APP_PRIVATE_KEY):
+# GitHub starts no workflows for a PR or release made with the workflow token, so without the App the
+# release PR gets no checks and the release has to start release.yml itself (the fallback step below).
 on:
   push:
     branches: [main]
@@ -20,28 +21,26 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     permissions:
-      contents: write        # release branch, the release and its tag
-      pull-requests: write   # open / update the release PR
-      issues: write          # release PR labels
-      actions: write         # dispatch release.yml and the release PR's checks
+      contents: write        # without the App: release branch, the release and its tag
+      pull-requests: write   # without the App: open / update the release PR
+      issues: write          # without the App: release PR labels
+      actions: write         # fallback: dispatch release.yml
     steps:
+      - id: app
+        if: vars.RELEASE_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - id: rp
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
         with:
+          token: ${{ steps.app.outputs.token || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-      - name: Publish the release
-        if: steps.rp.outputs.release_created == 'true'
+      - name: Publish the release (fallback without the App)
+        if: steps.rp.outputs.release_created == 'true' && vars.RELEASE_APP_CLIENT_ID == ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.rp.outputs.tag_name }}
         run: gh workflow run release.yml --ref "$TAG" --repo "$GITHUB_REPOSITORY"
-      - name: Run the required checks on the release PR
-        if: steps.rp.outputs.prs_created == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ fromJSON(steps.rp.outputs.pr).headBranchName }}
-        run: |
-          for wf in ci.yml codeql.yml scorecard.yml; do
-            gh workflow run "$wf" --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
-          done

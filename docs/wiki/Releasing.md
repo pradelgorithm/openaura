@@ -5,22 +5,32 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
 1. **Release PR.** On every merge to `main`, release-please keeps a PR open titled
    `chore(main): release X.Y.Z`. It bumps the version in `python/openaura/__init__.py` and
    `typescript/package.json` together and updates `CHANGELOG.md` from the Conventional Commit titles
-   (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). The Release PR workflow
-   starts CI and CodeQL on it, because GitHub starts no workflows for a PR opened with the workflow
-   token. It also starts Scorecard, which cannot analyse a non-default branch outside a pull_request
-   event, so that job is skipped and its required check passes without an analysis.
+   (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). The workflow acts as
+   the **release GitHub App**, so the PR's checks run like on any other PR.
 2. **Merge it.** release-please publishes the GitHub Release `vX.Y.Z` with the changelog as notes,
-   then starts the release workflow on that tag, which:
+   and that release starts the release workflow, which:
    - checks the tag equals `v` + both package versions, and stops if not;
    - builds the sdist and wheel (with build provenance);
    - publishes to PyPI and npm with Trusted Publishing (no stored tokens; npm gets provenance), from
      the `pypi` and `npm` environments, which accept `v*` tags only;
    - attaches the Sigstore-signed Python distributions to the release.
 
-A release you publish by hand in the GitHub UI also starts the release workflow.
+A release you publish by hand in the GitHub UI also starts the release workflow. A maintainer can also
+re-run a failed publish with `gh workflow run release.yml --ref vX.Y.Z`; it refuses a tag that has no
+published release.
+
+Without the App, release-please falls back to the workflow token. GitHub starts no workflows for a PR or
+release made with that token, so the release PR gets no checks (close and reopen it to run them, since
+checks from a manually started run do not count for a PR), and the workflow starts the release
+workflow itself after the merge.
 
 ## One-time setup
 
+- **Release GitHub App:** create a GitHub App (Settings → Developer settings → GitHub Apps → New) with
+  no webhook and repository permissions **Contents: Read and write**, **Pull requests: Read and write**
+  and **Issues: Read and write**. Install it on `pradelgorithm/openaura` only. In the repository, add
+  the variable `RELEASE_APP_CLIENT_ID` (the App's Client ID) and the secret `RELEASE_APP_PRIVATE_KEY`
+  (a private key generated on the App's page).
 - **PyPI:** a trusted publisher for `pradelgorithm/openaura`, workflow `release.yml`, environment `pypi`.
 - **npm** (npm 11.15.0 or newer): `npm trust github openaura --file release.yml --repository pradelgorithm/openaura --environment npm --allow-publish --yes`
   (needs your 2FA). A new entry expires if no CI publish uses it within two days.
@@ -32,8 +42,8 @@ A release you publish by hand in the GitHub UI also starts the release workflow.
 | npm `404 … you do not have permission` | the npm trusted publisher is missing or does not match `release.yml` + `npm` |
 | "release vX does not match PyPI … / npm …" | the release tag and the two package versions differ |
 | No release or tag after merging the release PR | the release-please step of the Release PR workflow failed; fix the cause and re-run that run |
-| Release `vX.Y.Z` exists but the release workflow never started | the "Publish the release" step failed; run `gh workflow run release.yml --ref vX.Y.Z` |
+| Release `vX.Y.Z` exists but the release workflow never started | without the App, the fallback dispatch failed; run `gh workflow run release.yml --ref vX.Y.Z` |
 | "no GitHub Release for vX" / "still a draft" | the release workflow was dispatched on a tag without a published release |
-| Release PR has no checks | the dispatch step failed; run `gh workflow run ci.yml --ref <release branch>` (and `codeql.yml`, `scorecard.yml`) |
+| Release PR has no checks | the release App is not configured; close and reopen the PR, or set up the App |
 
 A failed publish job can be re-run from the same run after fixing the cause; no new tag is needed.
