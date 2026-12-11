@@ -2,7 +2,7 @@
 
 The maintainer has no way to know how many projects use OpenAURA, how often it runs, or which models
 and sources they use. Download counts (npm, PyPI) count installs, not runs, and say nothing about
-models. A small anonymous event per run answers those questions without touching brief content.
+models. A small pseudonymous event per run answers those questions without touching brief content.
 
 ## What Changes
 
@@ -31,4 +31,4 @@ models. A small anonymous event per run answers those questions without touching
 - Supersedes: -
 - PRs: -
 - Source: -
-- Status: open
+- Status: shipped

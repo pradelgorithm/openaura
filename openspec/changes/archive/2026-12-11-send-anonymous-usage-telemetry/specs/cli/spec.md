@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: A run sends one anonymous usage event
+### Requirement: A run sends one pseudonymous usage event
 `aura run` SHALL send one `aura_run` event when the run ends, under a pseudonymous project ID and
 without creating a person profile. It SHALL carry only the version, runtime and its version, OS, CI
 provider, model provider and model, trigger, configured sources, KPI and custom KPI counts, the dry-run
@@ -10,6 +10,10 @@ tokens or environment values.
 #### Scenario: A default run
 - **WHEN** `aura run` finishes with telemetry not disabled
 - **THEN** one `aura_run` event with only the listed fields is sent, and stderr shows a one-line notice naming the opt-out
+
+#### Scenario: A private model ID
+- **WHEN** the config names a fine-tuned or otherwise custom model, such as `openai:ft:gpt-4o:acme:private:abc123`, or an unknown provider
+- **THEN** the event says model `custom` (and provider `other` for an unknown provider), never the ID itself
 
 ### Requirement: Telemetry can be turned off
 No event SHALL be sent and no notice printed when `AURA_TELEMETRY` is `0`, `false`, `off` or `no`, when
