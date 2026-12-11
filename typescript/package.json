@@ -1,6 +1,6 @@
 {
   "name": "openaura",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Evidence-based weekly project briefs from GitHub and Azure DevOps signals, written by an LLM and committed by your CI.",
   "license": "Apache-2.0",
   "author": "OpenAURA contributors",
