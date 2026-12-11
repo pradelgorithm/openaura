@@ -1,355 +1,191 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
 
-<p>
-  <img src="brandbook/openaura-logo.svg" alt="OpenAURA logo" width="420">
-</p>
+<img src="brandbook/openaura-logo.svg" alt="Open AURA" width="420">
 
-<p><strong>Agentic Updates, Reviews, and Accountability.</strong></p>
+**Agentic Updates, Reviews, and Accountability**
 
-<p><em>A simple agentic method for turning project activity into a weekly Scrum-ready brief.</em></p>
+Turn GitHub and Azure DevOps activity into a weekly Markdown brief with links to the work.
 
-<p>
+[Website](https://openaura.org/) · [Example brief](shared/cases/render/full/expected.md) · [Quick start](#quick-start) · [Run in CI](#run-in-ci) · [Wiki](https://github.com/pradelgorithm/openaura/wiki)
 
-<a href="./LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-3b82f6.svg"></a>
-<a href="https://pypi.org/project/open-aura/"><img alt="Install" src="https://img.shields.io/badge/pip%20install-open--aura-3b82f6?logo=pypi&logoColor=white"></a>
-<img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3b82f6?logo=python&logoColor=white">
-<a href="https://www.npmjs.com/package/openaura"><img alt="Install" src="https://img.shields.io/badge/npm%20install-openaura-3b82f6?logo=npm&logoColor=white"></a>
-<img alt="Node 22.12+" src="https://img.shields.io/badge/node-22.12%2B-3b82f6?logo=nodedotjs&logoColor=white">
-<img alt="TypeScript 5, 6 and 7" src="https://img.shields.io/badge/typescript-5%20%7C%206%20%7C%207-3b82f6?logo=typescript&logoColor=white">
-<img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
-<a href="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml/badge.svg"></a>
-<a href="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg"></a>
-<a href="https://www.bestpractices.dev/en/projects/18025"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/18025/badge"></a>
-<a href="https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge"></a>
-<a href="https://codecov.io/gh/pradelgorithm/openaura"><img alt="Coverage" src="https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg"></a>
-<a href="https://docs.astral.sh/ruff/"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230?logo=ruff"></a>
-<a href="http://mypy-lang.org/"><img alt="Checked with mypy" src="https://img.shields.io/badge/mypy-strict-blue"></a>
-<a href="https://biomejs.dev/"><img alt="Biome" src="https://img.shields.io/badge/lint-biome-60a5fa?logo=biome&logoColor=white"></a>
-<a href="https://coderabbit.ai"><img alt="CodeRabbit" src="https://img.shields.io/badge/CodeRabbit-reviewed-ff69b4"></a>
-<a href="./SECURITY.md"><img alt="Security Policy" src="https://img.shields.io/badge/security-policy-3b82f6.svg"></a>
+[![PyPI](https://img.shields.io/pypi/v/open-aura?logo=pypi)](https://pypi.org/project/open-aura/)
+[![npm](https://img.shields.io/npm/v/openaura?logo=npm)](https://www.npmjs.com/package/openaura)
+[![CI](https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg)](https://codecov.io/gh/pradelgorithm/openaura)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-lightgrey)](LICENSE)
 
-</p>
-
-<p>
-<a href="https://openaura.org/">Website</a> ·
-<code>pip install open-aura</code> ·
-<code>npm install -g openaura</code>
-</p>
-
-<br>
-
-<p><strong>Your weekly project brief, generated from real work.</strong></p>
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18025/badge)](https://www.bestpractices.dev/en/projects/18025)
+[![OpenSSF Silver progress](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bestpractices.dev%2Fen%2Fprojects%2F18025.json&query=%24.badge_percentage_1&label=OpenSSF%20Silver%20progress&suffix=%25&color=lightgrey)](https://www.bestpractices.dev/en/projects/18025/silver)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge)](https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura)
+[![CodeQL](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml)
 
 </div>
-
----
-
-AURA connects the signals your team already produces — code changes, pull requests,
-issues, sprint activity, and KPIs — and turns them into a structured weekly review
-every Friday or Monday morning.
-
-Built for product managers, technical project managers, engineering managers, and
-Scrum teams who want a lightweight, evidence-based way to stay aligned without manual
-reporting.
-
-> **Turn delivery signals into a living weekly brief.**
-
----
-
-## Why AURA exists
-
-Agentic projects move too fast to track by hand. Teams already produce the raw material
-for good project reporting — but most weekly status updates are still manual,
-inconsistent, and disconnected from the actual work.
-
-AURA exists to make weekly project communication:
-
-- **lightweight**
-- **repeatable**
-- **evidence-based**
-- **easy to review**
-- **grounded in delivery reality**
-
-It helps replace status theater with real operating visibility.
-
-## What AURA is
-
-AURA is a simple agentic documentation method for project and product work.
-
-It is **not** a heavyweight framework. **Not** another dashboard. **Not** static
-documentation that goes stale after two weeks.
-
-AURA is a recurring agent-generated brief that helps teams answer the same core
-questions every sprint:
-
-- What changed?
-- What shipped?
-- What is off track?
-- What do the metrics say?
-- What needs attention next?
 
 ## How it works
 
+Open AURA collects the last seven days of work by default. It scores your KPIs, summarizes
+what shipped and flags blockers and decisions for the next planning meeting. The [example brief](shared/cases/render/full/expected.md) uses fictional data to show
+how a payment webhook failure links back to an issue and a pipeline run.
+
 ```mermaid
+---
+config:
+  theme: neutral
+---
 flowchart LR
-    classDef signal  fill:#EBE7DC,stroke:#55555B,color:#0B0B0C
-    classDef rules   fill:#0B0B0C,stroke:#0B0B0C,color:#FBF9F3
-    classDef agent   fill:#FBF9F3,stroke:#0077B6,color:#0B0B0C,stroke-width:2px
-    classDef output  fill:#00B4D8,stroke:#0077B6,color:#0B0B0C,stroke-width:2px
+    accTitle: From a CI job to a weekly brief
+    accDescr: GitHub Actions, Azure Pipelines or GitLab CI/CD starts aura run. The CLI gathers evidence from GitHub, Azure DevOps or both, scores KPIs and summarizes the results in Markdown.
 
-    subgraph SRC [Signals]
-        direction TB
-        GH[GitHub<br/>PRs · issues · commits · releases]:::signal
-        ADO[Azure DevOps<br/>work items · PRs · sprint · pipelines]:::signal
-    end
+    actions["GitHub Actions"] --> run(["aura run"])
+    pipelines["Azure Pipelines"] --> run
+    gitlab["GitLab CI/CD"] --> run
 
-    subgraph INS [Instructions]
-        direction TB
-        CORE[aura.core.md<br/>locked maintainer rules]:::rules
-        CTX[aura.md<br/>your project context]:::rules
-    end
-
-    subgraph PIPE [Pydantic AI pipeline]
-        direction LR
-        GA([Gatherer<br/>collect + dedupe]):::agent
-        SC([Scorer<br/>KPIs + risks]):::agent
-        SU([Summarizer<br/>write the brief]):::agent
-        GA --> SC --> SU
-    end
-
-    GH  --> GA
-    ADO --> GA
-
-    CORE -.-> GA
-    CORE -.-> SC
-    CORE -.-> SU
-    CTX  -.-> SU
-
-    SU --> MD[/aura-docs/YYYY-MM-DD-brief.md/]:::output
-    MD ==> REPO[(committed back to your repo<br/>weekly history, version-controlled)]
+    run --> gather["Gather evidence"]
+    github["GitHub"] --> gather
+    azure["Azure DevOps"] --> gather
+    gather --> score["Score KPIs"] --> summarize["Summarize"]
+    summarize --> brief@{ shape: doc, label: "Markdown brief" }
 ```
 
-### 1. Connect your project signals
+Choose **where the job runs** independently of **where the work happens**. For example,
+a GitLab CI/CD job can report on GitHub pull requests and Azure Boards work items together.
+The CLI has two built-in data connectors. It does not read GitLab issues or merge requests.
 
-AURA pulls from the systems where work actually happens:
+| Data source | What Open AURA reads |
+| --- | --- |
+| GitHub | Merged pull requests, closed issues, commits, releases and open issues labeled `bug` or `blocker` |
+| Azure DevOps | Completed and blocked work items, completed pull requests for selected repositories, the current sprint and pipeline runs |
 
-- code repositories
-- pull requests
-- issues and tickets
-- sprint boards
-- release notes
-- operational metrics
-- product KPIs
-- custom team signals
-
-### 2. Define shared and custom KPIs
-
-Every project can use a common baseline plus project-specific measures.
-
-**Shared KPIs** — delivery throughput, cycle time, lead time, bug count, blocker count,
-release frequency, sprint completion rate, incident count.
-
-**Custom KPIs** — onboarding completion rate, conversion lift, adoption by feature,
-response latency, appointment booking rate, model quality thresholds, customer outcome
-metrics, or anything else you declare in `aura.md`.
-
-### 3. Run the agent on a schedule
-
-AURA is triggered on a recurring cadence from your CI:
-
-- **Friday afternoon** for sprint wrap-up
-- **Monday morning** for planning and alignment
-- **On every merged PR** for continuous, rolling updates
-
-A Pydantic AI orchestrator drives three subagents (gatherer, scorer, summarizer) that
-collect evidence, evaluate KPIs, and produce a structured brief.
-
-### 4. Publish the weekly brief
-
-Every run writes a single markdown file to `aura-docs/YYYY-MM-DD-{project}-brief.md`
-in your repo. The file is committed by the CI step — your repo becomes a living
-weekly history of the project.
-
-No Slack integration. No email. No dashboard. Just markdown in version control, where
-it belongs.
-
-## What goes into an AURA brief
-
-Every brief follows the same structure.
-
-| Section | What it contains |
-|---|---|
-| **Executive summary** | A short summary of what changed this week and what matters most. |
-| **Sprint activity** | Concise overview of merged work, completed tickets, releases, and meaningful project movement. |
-| **KPI scorecard** | Snapshot of shared and custom KPIs, with trends and notable changes. |
-| **Findings** | Agent-generated observations based on the evidence collected across systems. |
-| **Risks and blockers** | Items slowing progress, creating uncertainty, or requiring escalation — each with evidence links. |
-| **Decisions needed** | Decisions, approvals, or tradeoffs that need owner attention. |
-| **Next focus** | Recommended priorities for the next sprint or week. |
-| **Evidence** | Links back to the underlying pull requests, issues, commits, tickets, and metrics. |
-
-## Design principles
-
-- **Simple by default.** AURA should be easy to run, easy to read, easy to maintain.
-- **Evidence first.** Every summary traces to actual delivery signals. Every claim links to a source.
-- **Shared plus custom.** Common baseline for every project, plus metrics that matter to your team.
-- **Recurring, not one-time.** AURA runs every week and builds a living history.
-- **Agentic, not fully automatic.** The agent gathers, scores, summarizes, and suggests. Humans still decide.
-- **No status theater.** If the week was quiet, the brief says so. If it was on fire, the brief says so.
-
-## Who AURA is for
-
-Teams that need better weekly visibility without building a heavy reporting process:
-
-- product managers
-- technical project managers
-- engineering managers
-- founders and delivery leads
-- Scrum teams
-- platform teams
-- cross-functional program owners
-
-Especially useful for **agentic and AI product teams** where the pace of change
-outruns manual reporting.
+The default scorecard covers throughput, cycle time, blockers and bug count. Add metrics
+with `custom_kpis` in `aura.config.yml` and explain targets in [`aura.md`](shared/prompts/aura.md.example).
+A metric without evidence gets `no_signal`. If every connector fails or returns no data,
+the CLI exits with code 2 without writing a brief.
 
 ## Quick start
 
-### 1. Install
+### 1. Install one CLI
 
-OpenAURA supports Python 3.12 and newer. The CI matrix currently verifies Python
-3.12, 3.13, 3.14, and 3.15. (Python 3.11 users get the 0.1.x releases.)
+Both packages provide the `aura` command and use the same configuration, prompts and
+Markdown template.
 
-```bash
-pip install open-aura
-```
+| Runtime | Install | Implementation |
+| --- | --- | --- |
+| Python 3.12+ | `pip install open-aura` | [Pydantic AI](python/) |
+| Node.js 22.12+ | `npm install -g openaura` | [TypeScript and the Vercel AI SDK](typescript/) |
 
-Or, on Node.js 22.12+, the TypeScript build: same config, same prompts, same output.
+### 2. Choose your sources
 
-```bash
-npm install -g openaura      # or: npx openaura run
-```
-
-### 2. Configure
-
-Create `aura.config.yml` at the root of your repo:
+Create `aura.config.yml` in the repository where you want the brief. Keep either source
+or both. Replace the example repository and team names with yours.
 
 ```yaml
-project: "my-project"
-trigger: weekly           # or on-merge / both
+project: checkout
+trigger: weekly
 model: "anthropic:claude-sonnet-5-5"
-# model: "openai:gpt-6.2-sol"
-# model: "google:gemini-4-neon"
-# model: "openrouter:anthropic/claude-sonnet-5.5"
 signals:
   github:
-    repo: "your-org/your-repo"
+    repo: your-org/checkout
+  azuredevops:
+    team: Payments
+    repos: [checkout-api]
 output:
-  folder: "aura-docs"     # where briefs land (default)
+  folder: aura-docs
 ```
 
-Optionally, add `aura.md` with your project context (sprint goal, team, KPI targets,
-custom rules). Copy the starter:
+For Azure DevOps, `team` selects a sprint team and `repos` selects repositories for pull
+requests. Both fields are optional. Use `azuredevops: {}` to keep the connector with
+its defaults. Add an optional [`aura.md`](shared/prompts/aura.md.example) next to the
+config for sprint goals, project terminology and KPI targets.
+
+### 3. Set environment variables
+
+Store tokens and model keys in your environment or CI secret store. Set only the variables
+for the sources and model you use.
+
+| Component | Variables | Access |
+| --- | --- | --- |
+| GitHub | `GITHUB_TOKEN` | Read contents, issues and pull requests on the source repository |
+| Azure DevOps | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_TOKEN` | Read work items, code and builds in the selected organization |
+| Model | `ANTHROPIC_API_KEY` for the example above | The model provider receives project context and delivery data. Choose a provider approved for that data. |
+
+For OpenAI, Google or OpenRouter, change `model` and set the matching environment variable
+listed in the [configuration guide](docs/wiki/Configuration.md#models-and-keys).
+
+### 4. Generate a brief
 
 ```bash
-python -c "from importlib.resources import files; import shutil; shutil.copy(files('openaura') / '_shared' / 'prompts' / 'aura.md.example', 'aura.md')"
+aura validate
+aura run
 ```
 
-### 3. Add the CI workflow
+`aura validate` checks the config and required variables locally. `aura run` calls the
+connectors and model, then writes `aura-docs/YYYY-MM-DD-checkout-brief.md` for this example.
+Review the evidence and any connector warnings before sharing the file.
 
-```bash
-mkdir -p .github/workflows
-python -c "from importlib.resources import files; import shutil; shutil.copy(files('openaura.templates') / 'github-actions.yml', '.github/workflows/aura.yml')"
+| Command | When to use it |
+| --- | --- |
+| `aura run --dry-run` | Preview the brief as JSON without writing a file. This still calls the model and may incur charges. |
+| `aura run --trigger on-merge` | Report from the date of the latest brief in the output folder, or the last 24 hours if none exists. |
+| `aura manifesto` | Read the principles behind the brief. |
+
+## Run in CI
+
+Your CI scheduler decides **when** to run. The CLI's `trigger` selects the reporting window.
+Pass the source variables and model key to the job, then choose how to keep the output.
+The CLI writes the file locally. Only a job that pushes a commit needs repository write access.
+
+| Platform | Setup | Where the brief goes |
+| --- | --- | --- |
+| GitHub Actions | Copy the [weekly workflow](python/openaura/templates/github-actions.yml) to `.github/workflows/aura.yml`. It runs Fridays at 17:00 UTC or on manual dispatch. | The starter commits `aura-docs/` and pushes. For protected branches, use a separate branch and a pull request. |
+| Azure Pipelines | Use the [scheduled pipeline](python/openaura/templates/azure-pipelines.yml) with the `aura-secrets` variable group. | The starter writes to the agent workspace. Add a publish step to retain `aura-docs/` as a pipeline artifact. |
+| GitLab CI/CD | Add the job below to `.gitlab-ci.yml` and create a [pipeline schedule](https://docs.gitlab.com/ci/pipelines/schedules/) on the protected default branch. | The job uploads the brief as an artifact with maintainer download access. |
+
+The GitHub starter passes GitHub credentials and the Azure starter passes Azure credentials.
+For a second source, map its variables into the same run step. See [Running in CI](docs/wiki/Running-in-CI.md)
+for Node.js and on-merge examples.
+
+### GitLab CI/CD example
+
+Use a trusted runner with `aura` installed. Configure [protected CI/CD variables](https://docs.gitlab.com/ci/variables/#protect-a-cicd-variable)
+for the selected sources and provider. Mask tokens and keys. Keep the artifact path in sync
+with `output.folder`.
+
+```yaml
+weekly-brief:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - aura validate
+    - aura run
+  artifacts:
+    access: maintainer
+    paths:
+      - aura-docs/
+    expire_in: 7 days
 ```
-
-### 4. Add the model provider API key
-
-In your repo's **Settings → Secrets and variables → Actions**, add:
-
-- `ANTHROPIC_API_KEY` when `model` starts with `anthropic:`
-- `OPENAI_API_KEY` when `model` starts with `openai:`
-- `GOOGLE_API_KEY` when `model` starts with `google:` (Gemini API key from Google AI Studio)
-- `OPENROUTER_API_KEY` when `model` starts with `openrouter:` (one key for every vendor on OpenRouter)
-
-`GITHUB_TOKEN` is provided automatically by Actions. If you use a personal token instead,
-a fine-grained token with read-only **Pull requests**, **Issues** and **Contents** access is
-enough. For Azure DevOps, use an organization-scoped personal access token with read access to
-**Work Items**, **Code** and **Build** (Microsoft is retiring all-organization tokens).
-
-### 5. Commit and push
-
-```bash
-git add aura.config.yml aura.md .github/workflows/aura.yml
-git commit -m "chore: add AURA weekly briefs"
-git push
-```
-
-Next Friday at 17:00 UTC, your first brief lands in `aura-docs/`.
-
-## CLI
-
-| Command | What it does |
-|---|---|
-| `aura run` | Full pipeline: gather → score → summarize → write markdown |
-| `aura run --dry-run` | Same, but prints the JSON brief instead of writing to disk |
-| `aura validate` | Check config + env vars; no API or LLM calls |
-| `aura manifesto` | Print the bundled AURA Protocol manifesto |
 
 ## Telemetry
 
-OpenAURA sends one pseudonymous usage event per run (version, model, sources, exit code; never brief
-content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Details:
-[Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
+Open AURA sends one pseudonymous usage event per run. It includes the version, model,
+sources and exit code. Brief content stays out of telemetry. Set `AURA_TELEMETRY=0`,
+`DO_NOT_TRACK=1` or `telemetry: false` to opt out. See [Telemetry](docs/wiki/Telemetry.md).
 
 ## Contributing
 
-See the [roadmap](ROADMAP.md) and [governance and continuity procedure](GOVERNANCE.md).
+Start with the [contribution guide](CONTRIBUTING.md), [roadmap](ROADMAP.md) and
+[governance and continuity procedure](GOVERNANCE.md). Follow the [code of conduct](CODE_OF_CONDUCT.md)
+and [agent instructions](AGENTS.md). Report vulnerabilities through the [security policy](SECURITY.md).
 
-Contributions welcome — please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
-
-```bash
-git clone https://github.com/pradelgorithm/openaura.git
-cd openaura/python
-uv sync
-uv run pytest
-```
-
-The repository holds one folder per language plus a shared contract:
-
-| Folder | What it holds |
-|---|---|
-| `python/` | The `open-aura` PyPI package, its tests and `uv.lock` |
-| `typescript/` | The `openaura` npm package (same CLI on the Vercel AI SDK) and its tests |
-| `shared/` | Prompts, the brief template (Liquid), JSON schemas, API fixtures and golden cases every implementation must pass |
-| `openspec/` | Specs and change proposals (`pnpm openspec …`) |
-
-## Documentation
-
-- [`shared/prompts/aura.core.md`](shared/prompts/aura.core.md) — locked
-  agent system prompt. Read this before contributing.
-- [`shared/prompts/aura.md.example`](shared/prompts/aura.md.example) —
-  user-editable project context template.
-- [Wiki](https://github.com/pradelgorithm/openaura/wiki) — architecture, configuration, CI, development,
-  releasing, security and repository rules (source: [`docs/wiki/`](docs/wiki)).
-- [`MANIFESTO.md`](MANIFESTO.md) — the AURA Protocol: 10 rules for accurate repo updates.
-- [`AGENTS.md`](AGENTS.md) — coding-agent setup, checks, security, and human-review rules.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — developer setup and PR expectations.
-- [`SECURITY.md`](SECURITY.md) — vulnerability disclosure policy.
-- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community standards.
-- [`brandbook/`](brandbook/) — visual identity.
+Read the [AURA Protocol](MANIFESTO.md) and [core instructions](shared/prompts/aura.core.md)
+for the rules that govern each brief. The [Python](python/) and [TypeScript](typescript/)
+implementations share
+[prompts](shared/prompts/), a [brief template](shared/templates/brief.md.liquid),
+[schemas](shared/schemas/) and [test cases](shared/cases/). Propose changes through
+[OpenSpec](openspec/). The [wiki source](docs/wiki/) covers architecture, development,
+release verification and repository rules.
 
 ## License
 
-Apache 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
-
-Forking or redistributing OpenAURA is welcome. The license asks you to keep the copyright notices,
-ship a copy of `LICENSE`, mark files you changed, and include the credits in `NOTICE`
-(Apache-2.0 section 4).
-
----
-
-<div align="center">
-<sub>Built with <a href="https://ai.pydantic.dev">Pydantic AI</a>.
-Reviewed by <a href="https://coderabbit.ai">CodeRabbit</a>.
-Scored by <a href="https://securityscorecards.dev">OpenSSF Scorecard</a>.</sub>
-</div>
+Open AURA is licensed under [Apache 2.0](LICENSE). For redistribution terms and attribution,
+see [Section 4](LICENSE) and [NOTICE](NOTICE).
