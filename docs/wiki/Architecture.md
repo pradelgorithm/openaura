@@ -13,10 +13,11 @@ aura.config.yml + aura.md
 1. **Window.** `weekly` covers the last 7 days. `on-merge` starts at the date of the newest brief in the
    output folder (read from the `YYYY-MM-DD-…-brief.md` file name) and falls back to the last 24 hours.
    `both` runs weekly; the on-merge workflow sets `AURA_TRIGGER=on-merge`.
-2. **Gather.** An agent calls one tool per configured connector (`fetch_github`, `fetch_azuredevops`) and
-   returns a typed `SignalsBundle`. If the agent fails, OpenAURA falls back to calling every connector
-   directly. If every source it returns failed or came back empty, the run stops with exit code 2. The
-   agent can also return a bundle with no sources at all; the run then continues with no signals.
+2. **Gather.** An agent calls one tool per configured connector (`fetch_github`, `fetch_azuredevops`).
+   Each tool keeps the `SignalSet` it fetched and tells the model only a short status, so the model
+   never re-types (or alters) the signals. OpenAURA then builds the `SignalsBundle` in code: one set
+   per configured source, the one the tool fetched or, for a source the agent skipped (or if the agent
+   fails), a direct fetch. If every source failed or came back empty, the run stops with exit code 2.
 3. **Score.** An agent scores each configured KPI (`throughput`, `cycle_time`, `blockers`, `bug_count`,
    plus `custom_kpis`) into a `KPIScorecard`, using `no_signal` when there is no evidence.
 4. **Summarize.** An agent writes the `Brief`: executive summary, sprint activity, findings, risks with

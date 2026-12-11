@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-11
+goal: Signals in a brief come straight from the connectors, never re-typed by the model, and every configured source is fetched exactly once.
+affected_areas:
+  - brief-pipeline

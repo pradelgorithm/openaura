@@ -17,58 +17,55 @@ from openaura.models.signals import SignalsBundle, SignalSet
 GATHER_PROMPT = render_prompt("gather")
 
 
-def build_gatherer(model: str | Model) -> Agent[AuraDeps, SignalsBundle]:
-    agent: Agent[AuraDeps, SignalsBundle] = Agent(
+def build_gatherer(model: str | Model) -> Agent[AuraDeps, str]:
+    """An agent that decides which connector tools to call.
+
+    Each tool keeps the SignalSet it fetched in ``deps.gathered`` and tells the model only a short
+    status, so the model never has to re-type the signals (and cannot alter them).
+    """
+    agent: Agent[AuraDeps, str] = Agent(
         model=model_ref(model),
         deps_type=AuraDeps,
-        output_type=SignalsBundle,
+        output_type=str,
         instructions=load_agent_instructions(),
         retries=2,
     )
 
     @agent.tool
-    async def fetch_github(ctx: RunContext[AuraDeps]) -> SignalSet:
-        """Fetch signals from GitHub. Returns an empty SignalSet with error_message on failure."""
-        cfg = ctx.deps.config.signals.github
-        if cfg is None:
-            return SignalSet(source="github", error_message="github connector not configured")
-        try:
-            connector = GitHubConnector.from_config(ctx.deps.http, cfg, ctx.deps.env)
-        except ConnectorError as exc:
-            return SignalSet(source="github", error_message=str(exc))
-        return await connector.fetch_safely(ctx.deps.period_start)
+    async def fetch_github(ctx: RunContext[AuraDeps]) -> str:
+        """Fetch signals from GitHub for the reporting period. Returns a short status."""
+        if ctx.deps.config.signals.github is None:
+            return "github: not configured"
+        return _keep(ctx.deps, await _safe_github(ctx.deps))
 
     @agent.tool
-    async def fetch_azuredevops(ctx: RunContext[AuraDeps]) -> SignalSet:
-        """Fetch signals from Azure DevOps. Degrades gracefully on failure."""
-        cfg = ctx.deps.config.signals.azuredevops
-        if cfg is None:
-            return SignalSet(
-                source="azuredevops", error_message="azuredevops connector not configured"
-            )
-        try:
-            connector = AzureDevOpsConnector.from_config(ctx.deps.http, cfg, ctx.deps.env)
-        except ConnectorError as exc:
-            return SignalSet(source="azuredevops", error_message=str(exc))
-        return await connector.fetch_safely(ctx.deps.period_start)
+    async def fetch_azuredevops(ctx: RunContext[AuraDeps]) -> str:
+        """Fetch signals from Azure DevOps for the reporting period. Returns a short status."""
+        if ctx.deps.config.signals.azuredevops is None:
+            return "azuredevops: not configured"
+        return _keep(ctx.deps, await _safe_ado(ctx.deps))
 
     return agent
 
 
-async def gather_signals_direct(deps: AuraDeps) -> SignalsBundle:
-    """Deterministic fan-out used when the LLM path isn't needed (tests, dry-run).
+def _keep(deps: AuraDeps, signal_set: SignalSet) -> str:
+    deps.gathered[signal_set.source] = signal_set
+    if signal_set.error_message:
+        return f"{signal_set.source}: failed ({signal_set.error_message})"
+    return f"{signal_set.source}: fetched"
 
-    The full pipeline uses ``build_gatherer().run(...)`` so the agent can reason about
-    which sources to invoke; this function is a straight parallel call for speed.
-    """
-    tasks = []
-    if deps.config.signals.github is not None:
-        tasks.append(_safe_github(deps))
-    if deps.config.signals.azuredevops is not None:
-        tasks.append(_safe_ado(deps))
-    results = await asyncio.gather(*tasks) if tasks else []
+
+async def gather_signals_direct(deps: AuraDeps) -> SignalsBundle:
+    """Every configured source exactly once: the set the agent already fetched, else fetched now."""
+    fetchers = {"github": _safe_github, "azuredevops": _safe_ado}
+    sources = [s for s in fetchers if getattr(deps.config.signals, s) is not None]
+
+    async def one(source: str) -> SignalSet:
+        return deps.gathered.get(source) or await fetchers[source](deps)
+
+    sets = await asyncio.gather(*(one(source) for source in sources))
     return SignalsBundle(
-        period_start=deps.period_start, period_end=deps.period_end, sets=list(results)
+        period_start=deps.period_start, period_end=deps.period_end, sets=list(sets)
     )
 
 

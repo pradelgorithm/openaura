@@ -5,6 +5,7 @@ import type { LanguageModel } from "ai";
 import {
   type AuraDeps,
   type Env,
+  type Gathered,
   gather,
   gatherSignalsDirect,
   resolveModel,
@@ -121,18 +122,15 @@ async function runGatherer(
   deps: AuraDeps,
   useAgent: boolean,
 ): Promise<SignalsBundle> {
-  if (!useAgent) return gatherSignalsDirect(deps);
-  try {
-    const bundle = await gather(model, deps);
-    return {
-      ...bundle,
-      period_start: deps.periodStart.toISOString(),
-      period_end: deps.periodEnd.toISOString(),
-    };
-  } catch (err) {
-    console.warn(
-      `agent gatherer failed, falling back to direct fan-out: ${(err as Error).message}`,
-    );
-    return gatherSignalsDirect(deps);
+  const gathered: Gathered = new Map();
+  if (useAgent) {
+    try {
+      await gather(model, deps, gathered);
+    } catch (err) {
+      console.warn(
+        `agent gatherer failed, fetching the remaining sources directly: ${(err as Error).message}`,
+      );
+    }
   }
+  return gatherSignalsDirect(deps, gathered);
 }
