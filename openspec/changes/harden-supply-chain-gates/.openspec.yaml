@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-11
+goal: Every change to main is reviewed, no known-vulnerable dependency stays locked, and every release can be verified against its build.
+affected_areas:
+  - repo-layout
