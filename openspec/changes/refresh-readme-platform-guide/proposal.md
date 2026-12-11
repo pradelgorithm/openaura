@@ -23,6 +23,6 @@ The repository README and its links to the existing guide and sample brief.
 
 - Follows: document-maintainer-practices
 - Supersedes: -
-- PRs: -
+- PRs: #36
 - Source: -
 - Status: open

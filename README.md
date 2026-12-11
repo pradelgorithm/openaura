@@ -26,9 +26,13 @@ Turn GitHub and Azure DevOps activity into a weekly Markdown brief with links to
 
 Open AURA collects the last seven days of work by default. It scores your KPIs, summarizes
 what shipped and flags blockers and decisions for the next planning meeting. The [example brief](shared/cases/render/full/expected.md) uses fictional data to show
-how a payment failure links back to an issue and a pipeline run.
+how a payment webhook failure links back to an issue and a pipeline run.
 
 ```mermaid
+---
+config:
+  theme: neutral
+---
 flowchart LR
     accTitle: From a CI job to a weekly brief
     accDescr: GitHub Actions, Azure Pipelines or GitLab CI/CD starts aura run. The CLI gathers evidence from GitHub, Azure DevOps or both, scores KPIs and summarizes the results in Markdown.
@@ -174,7 +178,8 @@ Start with the [contribution guide](CONTRIBUTING.md), [roadmap](ROADMAP.md) and
 and [agent instructions](AGENTS.md). Report vulnerabilities through the [security policy](SECURITY.md).
 
 Read the [AURA Protocol](MANIFESTO.md) and [core instructions](shared/prompts/aura.core.md)
-for the rules that govern each brief. The [Python](python/) and [TypeScript](typescript/) implementations share
+for the rules that govern each brief. The [Python](python/) and [TypeScript](typescript/)
+implementations share
 [prompts](shared/prompts/), a [brief template](shared/templates/brief.md.liquid),
 [schemas](shared/schemas/) and [test cases](shared/cases/). Propose changes through
 [OpenSpec](openspec/). The [wiki source](docs/wiki/) covers architecture, development,
