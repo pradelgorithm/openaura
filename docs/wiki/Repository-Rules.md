@@ -6,9 +6,10 @@
 
 - changes arrive only through a pull request (no direct pushes);
 - one approving review from someone other than whoever pushed last, and a new push dismisses earlier
-  approvals. CodeRabbit requests changes on blocking findings and approves once every required thread
-  is resolved (`auto_approvals` in `.coderabbit.yaml`; an author cannot `@coderabbitai approve` their
-  own PR). The maintainer can approve release-please and Dependabot PRs;
+  approvals. CodeRabbit withholds approval while a major or critical finding is open and approves once
+  those are resolved; minor findings stay advisory (`auto_approvals` in `.coderabbit.yaml`; an author
+  cannot `@coderabbitai approve` their own PR). The maintainer can approve release-please and
+  Dependabot PRs;
 - every review thread must be resolved;
 - every commit on `main` is signed (GitHub signs the squash merges);
 - merges are **squash only**, so every PR is one commit on `main`, titled with the PR title;

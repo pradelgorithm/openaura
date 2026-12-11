@@ -12,10 +12,12 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-  # main requires one approval: CodeRabbit requests changes on blocking findings and approves once every
-  # required thread is resolved. The author cannot approve their own PR with `@coderabbitai approve`.
+  # main requires one approval: CodeRabbit withholds it while a major or critical finding is open and
+  # approves once those are resolved; minor findings stay advisory (every review thread must still be
+  # resolved to merge). The author cannot approve their own PR with `@coderabbitai approve`.
   auto_approvals:
     enabled: true
+    min_blocking_severity: major
     allow_author_approval: false
   path_instructions:
     - path: "python/openaura/agents/**"
