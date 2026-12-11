@@ -15,9 +15,9 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
      the `pypi` and `npm` environments, which accept `v*` tags only;
    - attaches the Sigstore-signed Python distributions to the release.
 
-A release you publish by hand in the GitHub UI also starts the release workflow. A maintainer can also
-re-run a failed publish with `gh workflow run release.yml --ref vX.Y.Z`; it refuses a tag that has no
-published release.
+A release you publish by hand in the GitHub UI also starts the release workflow. If a publish job
+fails, fix the cause and use **Re-run failed jobs** on that run: a new run would publish to PyPI and
+npm again, and the registry that already has the version would fail it.
 
 Without the App, release-please falls back to the workflow token. GitHub starts no workflows for a PR or
 release made with that token, so the release PR gets no checks (close and reopen it to run them, since
@@ -44,6 +44,6 @@ workflow itself after the merge.
 | No release or tag after merging the release PR | the release-please step of the Release PR workflow failed; fix the cause and re-run that run |
 | Release `vX.Y.Z` exists but the release workflow never started | without the App, the fallback dispatch failed; run `gh workflow run release.yml --ref vX.Y.Z` |
 | "no GitHub Release for vX" / "still a draft" | the release workflow was dispatched on a tag without a published release |
-| Release PR has no checks | the release App is not configured; close and reopen the PR, or set up the App |
+| Release PR has no checks | the release App is not configured: set it up, then close and reopen the PR (setting it up alone starts nothing) |
 
 A failed publish job can be re-run from the same run after fixing the cause; no new tag is needed.
