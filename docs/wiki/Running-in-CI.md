@@ -56,7 +56,8 @@ activity from the repository and keeps the dated Markdown files on the
 [`aura-briefs` branch](https://github.com/pradelgorithm/openaura/tree/aura-briefs), which the
 first publication creates.
 
-Add an Actions repository secret named `AURA_OPENROUTER_API_KEY` to enable generation.
+Add a dedicated, spending-limited OpenRouter key as the `AURA_OPENROUTER_API_KEY` secret in the
+GitHub Actions environment `aura-brief`. Restrict the environment to the `main` branch.
 Use **Actions → Open AURA weekly brief → Run workflow** on `main` to preview the brief as a
 downloadable artifact. Select **Publish the brief to the aura-briefs branch** to publish a
 manual run. Scheduled runs publish automatically after successful generation. Treat the public
