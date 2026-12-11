@@ -62,7 +62,8 @@ A missing source or failed relevant query yields `no_signal`. A measured empty c
 Weekly Markdown ends with an `aura-week-v1` comment containing measured values, the end date,
 a hash of the project and sources, and hashes of up to 500 blocker URLs and 500 decisions.
 The next weekly run looks in the same output folder for the report ending exactly seven UTC
-dates earlier. Reports over 2 MB, missing or malformed markers and changed project scopes
+dates earlier. On systems without no-follow file opens, comparisons are disabled. Symbolic links,
+non-regular files, reports over 2 MB, missing or malformed markers and changed project scopes
 fall back to a baseline. Only numeric comparisons reach the summarizer. Repeated blocker
 URLs and matching decision text (trimmed and lowercased) add findings using current text.
 A reworded decision may be missed. Absence does not prove resolution. On-merge reports

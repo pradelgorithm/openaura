@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+import stat
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -49,13 +51,13 @@ def previous_week(cwd: Path, cfg: AuraConfig, end: date, scope: str) -> Snapshot
     folder = cwd / cfg.output.folder
     path = folder / dated_filename(cfg.project, before)
     try:
-        if (
-            folder.resolve() != cwd.resolve() / cfg.output.folder
-            or path.is_symlink()
-            or not path.is_file()
-        ):
+        if folder.resolve() != cwd.resolve() / cfg.output.folder or not hasattr(os, "O_NOFOLLOW"):
             return None
-        with path.open("rb") as stream:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > LIMIT:
+                return None
             raw = stream.read(LIMIT + 1)
         if len(raw) > LIMIT:
             return None

@@ -1,4 +1,11 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -70,6 +77,13 @@ it("deduplicates observations and reads the same weekly marker as Python", () =>
   ]);
   source.warnings = ["opened: unavailable"];
   expect(measure(cfg, bundle, model, {}).scores[2]?.value).toBeNull();
+  const original = join(cwd, "original.md");
+  renameSync(path, original);
+  symlinkSync(original, path);
+  expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
+  unlinkSync(path);
+  writeFileSync(path, "X".repeat(2_000_000) + readFileSync(original, "utf8"));
+  expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
   writeFileSync(path, "<!-- aura-week-v1:invalid -->");
   expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
 });

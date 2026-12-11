@@ -13,3 +13,7 @@ Weekly reports SHALL compare numeric measures and identify repeated blocker URLs
 #### Scenario: First week
 - **WHEN** no matching prior report exists
 - **THEN** the brief contains current measurements without invented changes
+
+#### Scenario: Untrusted history
+- **WHEN** a prior weekly report is a symbolic link, a non-regular file or larger than 2 MB
+- **THEN** the CLI skips comparison and processes the current week normally

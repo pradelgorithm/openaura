@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { z } from "zod";
 import type { Env } from "./agents.js";
@@ -30,6 +30,27 @@ export function scopeId(cfg: AuraConfig, env: Env) {
   );
 }
 
+// Check and read a single open descriptor. A replaced path cannot redirect the read.
+function readMarker(path: string): string | undefined {
+  if (!constants.O_NOFOLLOW) return undefined;
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.size > 2_000_000) return undefined;
+    const data = Buffer.alloc(info.size + 1);
+    let offset = 0;
+    while (offset < data.length) {
+      const count = readSync(fd, data, offset, data.length - offset, null);
+      if (!count) break;
+      offset += count;
+    }
+    if (offset !== info.size) return undefined;
+    return data.toString("utf8", 0, offset).trimEnd().split("\n").at(-1);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /** Only bounded numeric data and hashes cross the weekly report boundary. */
 export function previousWeek(
   cwd: string,
@@ -41,14 +62,8 @@ export function previousWeek(
   const folder = resolve(cwd, cfg.output.folder);
   const path = join(folder, briefFilename({ project: cfg.project, period_end: before }));
   try {
-    const stat = lstatSync(path);
-    if (
-      !stat.isFile() ||
-      stat.size > 2_000_000 ||
-      realpathSync(folder) !== resolve(realpathSync(cwd), cfg.output.folder)
-    )
-      return null;
-    const marker = readFileSync(path, "utf8").trimEnd().split("\n").at(-1);
+    if (realpathSync(folder) !== resolve(realpathSync(cwd), cfg.output.folder)) return null;
+    const marker = readMarker(path);
     if (!marker?.startsWith(prefix) || !marker.endsWith(" -->")) return null;
     const prior = Snapshot.parse(JSON.parse(marker.slice(prefix.length, -4)));
     return prior.scope === scope && prior.end === before ? prior : null;

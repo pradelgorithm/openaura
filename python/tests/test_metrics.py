@@ -70,5 +70,11 @@ def test_weeks(tmp_path: Path):
     ]
     source.warnings = ["opened: unavailable"]
     assert measure(config, bundle, model, {}).scores[2].value is None
+    original = path.rename(tmp_path / "original.md")
+    path.symlink_to(original)
+    assert previous_week(tmp_path, config, later, scope) is None
+    path.unlink()
+    path.write_text("X" * 2_000_000 + original.read_text())
+    assert previous_week(tmp_path, config, later, scope) is None
     path.write_text("<!-- aura-week-v1:invalid -->")
     assert previous_week(tmp_path, config, later, scope) is None
