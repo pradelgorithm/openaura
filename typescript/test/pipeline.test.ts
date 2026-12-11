@@ -5,7 +5,10 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
+  type Gathered,
+  gather,
   gatherSignalsDirect,
+  keepSet,
   modelApiKeyEnvVar,
   resolveModel,
   strictJsonSchema,
@@ -78,18 +81,10 @@ describe("runAura", () => {
   it("runs gather (with a tool call) → score → summarize and stamps the brief", async () => {
     serveFixtures("https://api.github.com", GITHUB_ROUTES);
     const dir = cwd();
-    const [start, end] = computeWindow("weekly", dir);
-    const bundle = await gatherSignalsDirect({
-      config,
-      projectContext: "",
-      periodStart: start,
-      periodEnd: end,
-      env,
-    });
     const model = new MockLanguageModelV4({
       doGenerate: [
         toolCall("fetch_github"),
-        reply(JSON.stringify(bundle)),
+        reply("Fetched github."),
         reply(JSON.stringify(scorecard)),
         reply(JSON.stringify(summary)),
       ],
@@ -98,6 +93,8 @@ describe("runAura", () => {
     const brief = await runAura(config, "weekly", dir, { env, model });
 
     expect(model.doGenerateCalls).toHaveLength(4);
+    // The model saw only the tool's status, never the signals themselves.
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain("github: fetched");
     expect(brief.project).toBe("Demo");
     expect(brief.kpi_scorecard).toEqual(scorecard);
     expect(brief.confidence).toBe("high");
@@ -105,7 +102,7 @@ describe("runAura", () => {
     expect(Brief.parse(brief)).toEqual(brief);
   });
 
-  it("falls back to a direct fetch when the gatherer fails", async () => {
+  it("fetches every source directly when the agent calls no tool", async () => {
     serveFixtures("https://api.github.com", GITHUB_ROUTES);
     const model = new MockLanguageModelV4({
       doGenerate: [
@@ -137,6 +134,47 @@ describe("runAura", () => {
     const run = runAura(config, "weekly", cwd(), { env, useAgentGatherer: false, model });
     await expect(run).rejects.toBeInstanceOf(AuraRunError);
     await expect(run).rejects.toMatchObject({ kind: "agent" });
+  });
+});
+
+describe("gather", () => {
+  it("keeps the tool's set and fetches the sources the agent skipped", async () => {
+    const fetchMock = serveFixtures("https://api.github.com", GITHUB_ROUTES);
+    const both = AuraConfig.parse({
+      project: "Demo",
+      signals: { github: { repo: "openaura/openaura" }, azuredevops: {} },
+    });
+    const deps = {
+      config: both,
+      projectContext: "",
+      periodStart: new Date("2026-04-16T00:00:00Z"),
+      periodEnd: new Date("2026-04-23T00:00:00Z"),
+      env,
+    };
+    const model = new MockLanguageModelV4({
+      doGenerate: [toolCall("fetch_github"), reply("Fetched github.")],
+    });
+    const gathered: Gathered = new Map();
+    await gather(model, deps, gathered);
+    expect([...gathered.keys()]).toEqual(["github"]);
+    const githubCalls = fetchMock.mock.calls.length;
+
+    const bundle = await gatherSignalsDirect(deps, gathered);
+    expect(bundle.sets.map((s) => s.source)).toEqual(["github", "azuredevops"]);
+    expect(bundle.sets[0]).toEqual(gathered.get("github"));
+    expect(fetchMock.mock.calls.length).toBe(githubCalls); // the tool's set, not refetched
+    expect(bundle.sets[1]?.error_message).toBeTruthy(); // fetched directly; no ADO env here
+  });
+});
+
+describe("keepSet", () => {
+  it("never lets a failed repeat call replace a good set", () => {
+    const gathered: Gathered = new Map();
+    const good = { source: "github", error_message: null } as never;
+    expect(keepSet(gathered, good)).toBe("github: fetched");
+    const failed = { source: "github", error_message: "503" } as never;
+    expect(keepSet(gathered, failed)).toBe("github: failed (503)");
+    expect(gathered.get("github")).toBe(good);
   });
 });
 

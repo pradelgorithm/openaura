@@ -36,7 +36,7 @@ export const MODEL_PROVIDER_ENV_VARS: Record<string, string> = {
   openrouter: "OPENROUTER_API_KEY",
 };
 const MAX_RETRIES = 2;
-const GATHER_STEPS = 6; // tool calls + the structured output step
+const GATHER_STEPS = 6; // tool calls + the closing reply
 
 export type Env = Record<string, string | undefined>;
 
@@ -149,11 +149,27 @@ export async function fetchAzureDevOps(deps: AuraDeps): Promise<SignalSet> {
   }
 }
 
-/** Deterministic fan-out used when the LLM path isn't needed or fails. */
-export async function gatherSignalsDirect(deps: AuraDeps): Promise<SignalsBundleType> {
+/** Sets the gather agent's tool calls fetched, by source (never re-typed by the model). */
+export type Gathered = Map<string, SignalSet>;
+
+/** Keep a tool's set (a failed repeat call never replaces a good one) and return its status. */
+export function keepSet(gathered: Gathered, set: SignalSet): string {
+  if (!set.error_message || !gathered.has(set.source)) gathered.set(set.source, set);
+  return set.error_message
+    ? `${set.source}: failed (${set.error_message})`
+    : `${set.source}: fetched`;
+}
+
+/** Every configured source exactly once: the set the agent already fetched, else fetched now. */
+export async function gatherSignalsDirect(
+  deps: AuraDeps,
+  gathered: Gathered = new Map(),
+): Promise<SignalsBundleType> {
   const sets = await Promise.all([
-    ...(deps.config.signals.github ? [fetchGitHub(deps)] : []),
-    ...(deps.config.signals.azuredevops ? [fetchAzureDevOps(deps)] : []),
+    ...(deps.config.signals.github ? [gathered.get("github") ?? fetchGitHub(deps)] : []),
+    ...(deps.config.signals.azuredevops
+      ? [gathered.get("azuredevops") ?? fetchAzureDevOps(deps)]
+      : []),
   ]);
   return SignalsBundle.parse({
     period_start: deps.periodStart.toISOString(),
@@ -162,29 +178,37 @@ export async function gatherSignalsDirect(deps: AuraDeps): Promise<SignalsBundle
   });
 }
 
-export async function gather(model: LanguageModel, deps: AuraDeps): Promise<SignalsBundleType> {
-  const { output } = await generateText({
+/**
+ * Let the model decide which connector tools to call. Each tool keeps the SignalSet it fetched in
+ * `gathered` and tells the model only a short status, so the model never re-types the signals.
+ */
+export async function gather(
+  model: LanguageModel,
+  deps: AuraDeps,
+  gathered: Gathered,
+): Promise<void> {
+  const keep = async (fetch: (d: AuraDeps) => Promise<SignalSet>) =>
+    keepSet(gathered, await fetch(deps));
+  await generateText({
     model,
     system: agentInstructions(),
     prompt: renderPrompt("gather"),
     maxRetries: MAX_RETRIES,
     tools: {
       fetch_github: tool({
-        description:
-          "Fetch signals from GitHub. Returns an empty SignalSet with error_message on failure.",
+        description: "Fetch signals from GitHub for the reporting period. Returns a short status.",
         inputSchema: z.object({}),
-        execute: () => fetchGitHub(deps),
+        execute: () => keep(fetchGitHub),
       }),
       fetch_azuredevops: tool({
-        description: "Fetch signals from Azure DevOps. Degrades gracefully on failure.",
+        description:
+          "Fetch signals from Azure DevOps for the reporting period. Returns a short status.",
         inputSchema: z.object({}),
-        execute: () => fetchAzureDevOps(deps),
+        execute: () => keep(fetchAzureDevOps),
       }),
     },
-    output: structuredOutput(SignalsBundle),
     stopWhen: isStepCount(GATHER_STEPS),
   });
-  return output;
 }
 
 export async function score(

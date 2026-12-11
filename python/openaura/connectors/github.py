@@ -157,8 +157,10 @@ class GitHubConnector(Connector):
                 {"state": "open", "labels": label},
             )
             for issue in raw_open:
-                if "pull_request" in issue:
-                    continue
+                if "pull_request" in issue or any(
+                    str(b.url) == issue["html_url"] for b in signal_set.open_blockers
+                ):
+                    continue  # PRs, and an issue already listed under the other label
                 created_at = issue.get("created_at")
                 if not created_at:
                     continue
