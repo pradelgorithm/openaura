@@ -72,3 +72,64 @@ def test_init_rejects_symlink(tmp_path, monkeypatch):
     assert runner.invoke(app, ["init"], input="Demo\ngithub\nteam/app\n").exit_code == 1
     assert not Path("aura.config.yml").exists()
     assert not Path("workflows").exists()
+
+
+def test_doctor_probes_scoped_sources_and_sanitizes_errors(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    Path("aura.config.yml").write_text(
+        "project: Demo\nsignals:\n  github: {repo: org/app}\n  azuredevops: {repos: [My Repo]}\n"
+    )
+    for name in ("ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AZURE_DEVOPS_TOKEN"):
+        monkeypatch.setenv(name, "never-echo")
+    monkeypatch.setenv("AZURE_DEVOPS_ORG", "org")
+    monkeypatch.setenv("AZURE_DEVOPS_PROJECT", "My Team")
+    with respx.mock() as router:
+        github = router.get(host="api.github.com").mock(
+            side_effect=[
+                httpx.Response(302, headers={"location": "https://example.invalid/"}),
+                httpx.Response(200, text="never-echo"),
+                httpx.ConnectError("never-echo"),
+            ]
+        )
+        azure = router.get(host="dev.azure.com").respond(200, json={})
+        result = runner.invoke(app, ["doctor"])
+    assert result.exit_code == 1
+    assert "HTTP 302" in result.output
+    assert "unexpected response" in result.output
+    assert "connection failed" in result.output
+    assert "never-echo" not in result.output
+    assert github.call_count == azure.call_count == 3
+    assert github.calls[0].request.headers["X-GitHub-Api-Version"] == "2026-03-10"
+    assert azure.calls[-1].request.url.path == "/org/My Team/_apis/git/repositories/My Repo"
+    assert azure.calls[-1].request.url.params["api-version"] == "7.1"
+
+
+def test_bad_setup_inputs_and_unknown_provider(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for source, repo in [("github", "no-slash"), ("other", "team/app")]:
+        assert (
+            runner.invoke(
+                app, ["init", "--project", "Demo", "--source", source, "--repo", repo]
+            ).exit_code
+            == 1
+        )
+    assert not list(tmp_path.iterdir())
+    Path("aura.config.yml").write_text(
+        "project: Demo\nmodel: unknown:test\nsignals:\n  azuredevops: {}\n"
+    )
+    assert runner.invoke(app, ["doctor", "--offline"]).exit_code == 1
+
+
+def test_init_rolls_back_config_when_workflow_creation_fails(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    original_open = Path.open
+
+    def refuse_workflow(path, *args, **kwargs):
+        if path.name == ".gitlab-ci.yml":
+            raise PermissionError
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", refuse_workflow)
+    result = runner.invoke(app, ["init"], input="Demo\ngitlab\n123\n")
+    assert result.exit_code == 1
+    assert not list(tmp_path.iterdir())

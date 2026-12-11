@@ -104,3 +104,18 @@ async def test_azuredevops_builds_basic_auth_header():
         headers = connector._headers()
     # base64(b":my-pat") == "Om15LXBhdA=="
     assert headers["Authorization"] == "Basic Om15LXBhdA=="
+
+
+async def test_optional_measurement_failures_are_visible():
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/wiql") and b"Blocked" not in request.content:
+            return httpx.Response(200, json={"workItems": []})
+        return httpx.Response(403)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = AzureDevOpsConnector(
+            client, AzureDevOpsConfig(repos=["app"]), org="org", project="proj", token="test"
+        )
+        signals = await connector.fetch(datetime(2026, 1, 1, tzinfo=UTC))
+    assert signals.error_message is None
+    assert signals.warnings == ["opened: unavailable", "merged: unavailable"]
