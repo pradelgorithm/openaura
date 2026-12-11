@@ -1,0 +1,5 @@
+project: x
+signals:
+  github:
+    repo: o/r
+telemetry: "false"

@@ -1,5 +1,5 @@
 /**
- * Anonymous usage telemetry: one event per `aura run`, never brief content.
+ * Pseudonymous usage telemetry: one event per `aura run`, never brief content.
  * Every field and the opt-out: https://github.com/pradelgorithm/openaura/wiki/Telemetry
  */
 import { createHash, randomUUID } from "node:crypto";
@@ -8,9 +8,12 @@ import { type Env, modelId } from "./agents.js";
 import type { AuraConfig } from "./models.js";
 
 export const HOST = "https://eu.i.posthog.com";
+const PROVIDERS = ["anthropic", "google", "openai", "openrouter"];
+// A public model name; fine-tunes ("ft:…:org:…"), URLs and other custom IDs are sent as "custom".
+const PUBLIC_MODEL = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
 const TOKEN = "phc_ph3UvkGzDY249n5XSVFJ6kTSQhK6G84QDed7H2gqpH7c"; // public, write-only project token
 export const NOTICE =
-  "OpenAURA sends anonymous usage data (version, model, sources, exit code; never brief " +
+  "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief " +
   "content). Opt out with AURA_TELEMETRY=0: https://github.com/pradelgorithm/openaura/wiki/Telemetry";
 
 const VERSION: string = JSON.parse(
@@ -48,9 +51,12 @@ export interface RunFacts {
 export function properties(config: AuraConfig, run: RunFacts): Record<string, unknown> {
   const id = modelId(config.model);
   const split = id.indexOf(":");
+  const provider = id.slice(0, split);
+  const model = id.slice(split + 1);
+  const known = PROVIDERS.includes(provider);
   return {
-    model_provider: id.slice(0, split),
-    model: id.slice(split + 1),
+    model_provider: known ? provider : "other",
+    model: known && PUBLIC_MODEL.test(model) ? model : "custom",
     trigger: run.trigger,
     sources: (["azuredevops", "github"] as const).filter((s) => config.signals[s] != null),
     kpi_count: config.kpis.length,

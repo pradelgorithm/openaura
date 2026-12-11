@@ -66,7 +66,7 @@ describe("aura run", () => {
   };
   const env = { GITHUB_TOKEN: "ghp_secret", ANTHROPIC_API_KEY: "sk-secret" };
 
-  it("sends one anonymous event with the exit code, and prints the notice", async () => {
+  it("sends one event with the exit code, and prints the notice", async () => {
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
     expect(await main(["run", "--trigger", "x"], env, dir())).toBe(EXIT_CONFIG);

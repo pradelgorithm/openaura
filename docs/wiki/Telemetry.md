@@ -1,6 +1,6 @@
 # Telemetry
 
-OpenAURA sends **one anonymous event per `aura run`** so the maintainers can see how many projects use
+OpenAURA sends **one pseudonymous event per `aura run`** so the maintainers can see how many projects use
 it, how often it runs, and which models and sources they choose. It never sends brief content.
 
 ## What is sent
@@ -11,7 +11,7 @@ Event `aura_run`, to the project's PostHog (EU cloud, client IP addresses discar
 |---|---|
 | `version`, `runtime`, `runtime_version`, `os` | `0.3.0`, `node`, `24.22.3`, `linux` |
 | `ci` | `github-actions`, `azure-pipelines`, `gitlab`, `other` or `none` |
-| `model_provider`, `model` | `openrouter`, `anthropic/claude-sonnet-5.5` |
+| `model_provider`, `model` | `openrouter`, `anthropic/claude-sonnet-5.5`. Fine-tunes, URLs and other custom model IDs are sent as `custom`, unknown providers as `other` |
 | `trigger`, `dry_run`, `exit_code` | `weekly`, `false`, `0` |
 | `sources` | `["github"]` |
 | `kpi_count`, `custom_kpi_count` | `4`, `1` |

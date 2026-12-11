@@ -122,6 +122,9 @@ def run(
     except typer.Exit as exc:
         code = exc.exit_code
         raise
+    except KeyboardInterrupt:
+        code = 130
+        raise
     except Exception:
         code = 1
         raise

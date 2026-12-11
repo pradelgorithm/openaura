@@ -1,0 +1,16 @@
+{
+  "distinct_id": "c732b4760970309c",
+  "properties": {
+    "model_provider": "other",
+    "model": "custom",
+    "trigger": "weekly",
+    "sources": [
+      "azuredevops"
+    ],
+    "kpi_count": 4,
+    "custom_kpi_count": 0,
+    "dry_run": false,
+    "exit_code": 3,
+    "ci": "azure-pipelines"
+  }
+}

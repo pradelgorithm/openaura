@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import httpx
@@ -55,8 +56,9 @@ def _project(tmp_path: Path) -> Path:
     return path
 
 
-def test_run_sends_one_anonymous_event_and_a_notice(tmp_path, monkeypatch) -> None:
+def test_run_sends_one_event_and_a_notice(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
     with respx.mock(assert_all_called=False) as mock:
@@ -89,6 +91,7 @@ def test_run_sends_one_anonymous_event_and_a_notice(tmp_path, monkeypatch) -> No
 
 def test_a_failed_send_never_changes_the_exit_code(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
 
@@ -100,3 +103,17 @@ def test_a_failed_send_never_changes_the_exit_code(tmp_path, monkeypatch) -> Non
         mock.post(ENDPOINT).mock(side_effect=httpx.ConnectError("down"))
         result = CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
     assert result.exit_code == cli.EXIT_AGENT
+
+
+def test_send_returns_within_its_deadline_on_a_slow_endpoint(tmp_path) -> None:
+    cfg = AuraConfig.model_validate({"project": "p", "signals": {"github": {"repo": "o/r"}}})
+
+    def slow(_request: httpx.Request) -> httpx.Response:
+        time.sleep(5)
+        return httpx.Response(200)
+
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post(ENDPOINT).mock(side_effect=slow)
+        start = time.monotonic()
+        telemetry.send(cfg, trigger="weekly", dry_run=False, exit_code=0, env={})
+        assert time.monotonic() - start < 3

@@ -1,4 +1,4 @@
-"""Anonymous usage telemetry: one event per ``aura run``, never brief content.
+"""Pseudonymous usage telemetry: one event per ``aura run``, never brief content.
 
 Every field and the opt-out: https://github.com/pradelgorithm/openaura/wiki/Telemetry
 """
@@ -8,7 +8,9 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import platform
+import re
 import sys
+import threading
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -20,9 +22,12 @@ from openaura.agents._core import model_id
 from openaura.models.config import AuraConfig
 
 HOST = "https://eu.i.posthog.com"
+PROVIDERS = ("anthropic", "google", "openai", "openrouter")
+# A public model name; fine-tunes ("ft:…:org:…"), URLs and other custom IDs are sent as "custom".
+_PUBLIC_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
 TOKEN = "phc_ph3UvkGzDY249n5XSVFJ6kTSQhK6G84QDed7H2gqpH7c"  # noqa: S105 - public, write-only project token
 NOTICE = (
-    "OpenAURA sends anonymous usage data (version, model, sources, exit code; never brief "
+    "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief "
     "content). Opt out with AURA_TELEMETRY=0: https://github.com/pradelgorithm/openaura/wiki/Telemetry"
 )
 
@@ -56,9 +61,10 @@ def properties(
 ) -> dict[str, object]:
     """The language-neutral part of the event (``shared/cases/telemetry``)."""
     provider, _, model = model_id(config.model).partition(":")
+    known = provider in PROVIDERS
     return {
-        "model_provider": provider,
-        "model": model,
+        "model_provider": provider if known else "other",
+        "model": model if known and _PUBLIC_MODEL.fullmatch(model) else "custom",
         "trigger": trigger,
         "sources": [s for s in ("azuredevops", "github") if getattr(config.signals, s) is not None],
         "kpi_count": len(config.kpis),
@@ -72,7 +78,7 @@ def properties(
 def send(
     config: AuraConfig, *, trigger: str, dry_run: bool, exit_code: int, env: Mapping[str, str]
 ) -> None:
-    """Send the event (PostHog capture v1). Never raises; gives up after 2 seconds."""
+    """Send the event (PostHog capture v1). Never raises; returns within 2 seconds."""
     now = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     event = {
         "event": "aura_run",
@@ -96,10 +102,17 @@ def send(
         "PostHog-Attempt": "1",
         "PostHog-Request-Timestamp": now,
     }
-    with contextlib.suppress(Exception):  # telemetry must never affect a run
-        httpx.post(
-            f"{HOST}/i/v1/analytics/events",
-            json={"created_at": now, "batch": [event]},
-            headers=headers,
-            timeout=2,
-        )
+
+    def post() -> None:
+        with contextlib.suppress(Exception):  # telemetry must never affect a run
+            httpx.post(
+                f"{HOST}/i/v1/analytics/events",
+                json={"created_at": now, "batch": [event]},
+                headers=headers,
+                timeout=2,
+            )
+
+    # httpx's timeout is per network step; the daemon thread gives the whole send one deadline.
+    thread = threading.Thread(target=post, daemon=True)
+    thread.start()
+    thread.join(2)

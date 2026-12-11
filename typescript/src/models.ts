@@ -215,6 +215,6 @@ export const AuraConfig = z.object({
   telemetry: z
     .boolean()
     .default(true)
-    .describe("Send one anonymous usage event per run (no brief content); see the wiki."),
+    .describe("Send one pseudonymous usage event per run (no brief content); see the wiki."),
 });
 export type AuraConfig = z.infer<typeof AuraConfig>;

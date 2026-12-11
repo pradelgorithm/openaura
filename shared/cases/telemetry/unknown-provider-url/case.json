@@ -1,0 +1,15 @@
+{
+  "config": {
+    "project": "Internal",
+    "model": "acme:https://models.acme.internal/v1/brief",
+    "signals": {
+      "azuredevops": {}
+    }
+  },
+  "trigger": "weekly",
+  "dry_run": false,
+  "exit_code": 3,
+  "env": {
+    "TF_BUILD": "True"
+  }
+}

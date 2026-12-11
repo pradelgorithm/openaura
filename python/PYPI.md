@@ -147,7 +147,7 @@ Each brief is markdown, intended to be committed back to the same repository by 
 
 ## Telemetry
 
-OpenAURA sends one anonymous usage event per run (version, model, sources, exit code; never brief
+OpenAURA sends one pseudonymous usage event per run (version, model, sources, exit code; never brief
 content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Details:
 [Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
 
