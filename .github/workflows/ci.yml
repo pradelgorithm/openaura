@@ -76,7 +76,10 @@ jobs:
           python-version: "3.12"
       - name: Audit the locked dependencies (runtime + dev)
         run: |
-          uv export --locked --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          # Drop environment markers: pip-audit skips a requirement whose marker is false on this runner
+          # (colorama is Windows-only), and every locked package must be audited.
+          uv export --locked --no-emit-project --format requirements-txt \
+            | sed -E 's/ ; [^\\]*(\\?)$/ \1/' > "$RUNNER_TEMP/requirements.txt"
           uv run --locked pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
 
   python-package:
