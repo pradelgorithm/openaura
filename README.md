@@ -20,6 +20,7 @@
 <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pradelgorithm/openaura/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg"></a>
+<a href="https://www.bestpractices.dev/en/projects/18025"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/18025/badge"></a>
 <a href="https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge"></a>
 <a href="https://codecov.io/gh/pradelgorithm/openaura"><img alt="Coverage" src="https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg"></a>
 <a href="https://docs.astral.sh/ruff/"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230?logo=ruff"></a>
@@ -301,6 +302,8 @@ content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: f
 [Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
 
 ## Contributing
+
+See the [roadmap](ROADMAP.md) and [governance and continuity procedure](GOVERNANCE.md).
 
 Contributions welcome — please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
 
