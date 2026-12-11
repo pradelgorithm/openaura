@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-11
+goal: Merging the release PR publishes to PyPI and npm with no further clicks, and the release PR gets CI.
+affected_areas:
+  - repo-layout

@@ -1,10 +1,12 @@
 name: Release
 
-# Publishing starts only when a maintainer publishes a GitHub Release: merging to main or pushing a
-# tag never publishes. The `pypi` and `npm` environments also wait for a maintainer's approval.
+# Publishes a release to PyPI and npm. Started by the Release PR workflow when the release PR is
+# merged (workflow_dispatch on the new v* tag), or by a release a maintainer publishes by hand.
+# Merging other PRs or pushing a tag never publishes; the `pypi` and `npm` environments accept v* tags only.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Release tag matches both package versions
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           py=$(sed -nE 's/^__version__ = "([^"]+)".*/\1/p' python/openaura/__init__.py)
           js=$(node -p "require('./typescript/package.json').version")
@@ -33,6 +35,15 @@ jobs:
             echo "::error::release $TAG does not match PyPI $py / npm $js"
             exit 1
           fi
+      - name: A published GitHub Release exists for the tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft) || {
+            echo "::error::no GitHub Release for $TAG; publish one first"; exit 1; }
+          [ "$draft" = "false" ] || { echo "::error::release $TAG is still a draft"; exit 1; }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.13.12"
@@ -65,6 +76,8 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          skip-existing: true   # a re-run after a partial upload skips the file PyPI already has
 
   publish-npm:
     name: Publish to npm
@@ -112,5 +125,5 @@ jobs:
       - name: Attach the distributions to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: gh release upload "$TAG" dist/*.tar.gz dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"
