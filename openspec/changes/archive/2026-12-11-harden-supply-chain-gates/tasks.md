@@ -2,12 +2,12 @@
 
 - [x] 1.1 Override `tar` to 8.1.1 in `pnpm-workspace.yaml`; `pnpm audit` reports none
 - [x] 1.2 `pnpm audit` step in the npm package check
-- [ ] 1.3 Dismiss the Dependabot alerts filed against the deleted root `pyproject.toml` as inaccurate
+- [x] 1.3 Dismiss the Dependabot alerts filed against the deleted root `pyproject.toml` as inaccurate
 
 ## 2. Review and branch rules
 
 - [x] 2.1 `.coderabbit.yaml`: `auto_approvals.enabled`, `allow_author_approval: false`
-- [ ] 2.2 `Protect main` ruleset: 1 approval, last-push approval, dismiss stale reviews, required signatures
+- [x] 2.2 `Protect main` ruleset: 1 approval, last-push approval, dismiss stale reviews, required signatures
 - [x] 2.3 CODEOWNERS paths and `.github/scorecard.yml` annotations match the repository
 
 ## 3. Releases and pinning

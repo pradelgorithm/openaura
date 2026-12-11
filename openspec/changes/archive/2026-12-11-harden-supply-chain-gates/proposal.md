@@ -37,6 +37,6 @@ OpenSSF Scorecard rates the repository 6.8. Most of the gap is real, not cosmeti
 
 - Follows: `publish-on-release-merge`
 - Supersedes: -
-- PRs: -
+- PRs: #34
 - Source: -
-- Status: open
+- Status: shipped
