@@ -8,6 +8,7 @@ import type { AuraConfig, Trigger } from "./models.js";
 import { AuraRunError, runAura } from "./orchestrator.js";
 import { writeBrief } from "./render.js";
 import { sharedText } from "./shared.js";
+import * as telemetry from "./telemetry.js";
 
 export const EXIT_CONFIG = 1;
 export const EXIT_ALL_CONNECTORS_FAILED = 2;
@@ -108,17 +109,19 @@ export async function main(
         err(`missing required env vars: ${missing.join(", ")}`);
         return EXIT_CONFIG;
       }
-      const brief = await runAura(cfg, resolveTrigger(values.trigger, cfg, env), cwd, { env });
-      if (values["dry-run"]) {
-        out(`${JSON.stringify(brief, null, 2)}\n`);
-        return 0;
-      }
+      const trigger = resolveTrigger(values.trigger, cfg, env);
+      const dryRun = Boolean(values["dry-run"]);
+      const track = telemetry.enabled(cfg, env);
+      if (track) err(telemetry.NOTICE);
+      let exitCode = 1;
       try {
-        out(`wrote brief → ${writeBrief(brief, cwd, cfg.output.folder)}\n`);
-        return 0;
+        exitCode = await runCommand(cfg, trigger, dryRun, env, cwd, out, err);
+        return exitCode;
       } catch (e) {
-        err(`delivery failed: ${(e as Error).message}`);
-        return EXIT_AGENT;
+        if (e instanceof AuraRunError) exitCode = runErrorCode(e);
+        throw e;
+      } finally {
+        if (track) await telemetry.send(cfg, { trigger, dryRun, exitCode, env });
       }
     }
 
@@ -131,9 +134,35 @@ export async function main(
     }
     if (e instanceof AuraRunError) {
       err(`aura error (${e.kind}): ${e.message}`);
-      return e.kind === "all_connectors_failed" ? EXIT_ALL_CONNECTORS_FAILED : EXIT_AGENT;
+      return runErrorCode(e);
     }
     throw e;
+  }
+}
+
+const runErrorCode = (e: AuraRunError): number =>
+  e.kind === "all_connectors_failed" ? EXIT_ALL_CONNECTORS_FAILED : EXIT_AGENT;
+
+async function runCommand(
+  cfg: AuraConfig,
+  trigger: Trigger,
+  dryRun: boolean,
+  env: Env,
+  cwd: string,
+  out: (text: string) => void,
+  err: (text: string) => void,
+): Promise<number> {
+  const brief = await runAura(cfg, trigger, cwd, { env });
+  if (dryRun) {
+    out(`${JSON.stringify(brief, null, 2)}\n`);
+    return 0;
+  }
+  try {
+    out(`wrote brief → ${writeBrief(brief, cwd, cfg.output.folder)}\n`);
+    return 0;
+  } catch (e) {
+    err(`delivery failed: ${(e as Error).message}`);
+    return EXIT_AGENT;
   }
 }
 

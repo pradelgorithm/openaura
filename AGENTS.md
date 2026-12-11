@@ -72,6 +72,8 @@ For docs-only changes, at minimum review the rendered Markdown where practical a
 - Do not log secrets, credentials, personal data, or raw third-party API payloads unless
   they have been deliberately redacted.
 - Use `https://` for connector base URLs.
+- Telemetry sends only the fields listed in `docs/wiki/Telemetry.md`. Adding one means updating that
+  page and `shared/cases/telemetry/`, and it must never carry content, names, URLs or secrets.
 - Prefer safe Python APIs. Do not use `exec` or `eval` on untrusted input, and avoid
   shell execution unless there is a clear need and arguments are safely structured.
 - When adding dependencies, verify that the package exists, is maintained, and is

@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-11
+goal: The maintainer can see how many projects run OpenAURA, how often, and with which models and sources, without ever receiving brief content.
+affected_areas:
+  - cli
+  - shared-contract

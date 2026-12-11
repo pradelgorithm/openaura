@@ -141,6 +141,12 @@
     "signals": {
       "$ref": "#/$defs/SignalsConfig"
     },
+    "telemetry": {
+      "default": true,
+      "description": "Send one anonymous usage event per run (no brief content); see the wiki.",
+      "title": "Telemetry",
+      "type": "boolean"
+    },
     "trigger": {
       "default": "weekly",
       "enum": [

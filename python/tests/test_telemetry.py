@@ -1,0 +1,102 @@
+"""Telemetry: the shared cases, the opt-outs, and that a failed send never changes a run."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+from typer.testing import CliRunner
+
+from openaura import main as cli
+from openaura import telemetry
+from openaura.models.config import AuraConfig
+from tests.conftest import SHARED
+
+CASES = sorted((SHARED / "cases" / "telemetry").iterdir())
+ENDPOINT = f"{telemetry.HOST}/i/v1/analytics/events"
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c.name for c in CASES])
+def test_shared_case(case: Path) -> None:
+    c = json.loads((case / "case.json").read_text())
+    expected = json.loads((case / "expected.json").read_text())
+    cfg = AuraConfig.model_validate(c["config"])
+    props = telemetry.properties(
+        cfg, trigger=c["trigger"], dry_run=c["dry_run"], exit_code=c["exit_code"], env=c["env"]
+    )
+    assert props == expected["properties"]
+    assert telemetry.distinct_id(cfg) == expected["distinct_id"]
+
+
+@pytest.mark.parametrize(
+    ("env", "config_value", "on"),
+    [
+        ({}, True, True),
+        ({"AURA_TELEMETRY": "0"}, True, False),
+        ({"AURA_TELEMETRY": "Off"}, True, False),
+        ({"DO_NOT_TRACK": "1"}, True, False),
+        ({"DO_NOT_TRACK": "0"}, True, True),
+        ({}, False, False),
+    ],
+)
+def test_opt_out(env: dict[str, str], config_value: bool, on: bool) -> None:
+    cfg = AuraConfig.model_validate(
+        {"project": "p", "signals": {"github": {"repo": "o/r"}}, "telemetry": config_value}
+    )
+    assert telemetry.enabled(cfg, env) is on
+
+
+def _project(tmp_path: Path) -> Path:
+    path = tmp_path / "aura.config.yml"
+    path.write_text('project: "p"\nsignals:\n  github:\n    repo: "o/r"\n')
+    return path
+
+
+def test_run_sends_one_anonymous_event_and_a_notice(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_secret")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-secret")
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(
+            cli.app, ["run", "-c", str(_project(tmp_path)), "--trigger", "x"]
+        )
+    assert (
+        result.exit_code == cli.EXIT_CONFIG
+    )  # invalid trigger: no event, the pipeline never started
+    assert not route.called
+
+    async def fake_run(*_args, **_kwargs):
+        raise cli.AuraRunError("all_connectors_failed", "nothing")
+
+    monkeypatch.setattr(cli, "run_aura", fake_run)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
+    assert result.exit_code == cli.EXIT_ALL_CONNECTORS_FAILED
+    assert "AURA_TELEMETRY=0" in result.output
+    body = json.loads(route.calls.last.request.content)
+    (event,) = body["batch"]
+    assert event["event"] == "aura_run"
+    assert event["options"] == {"process_person_profile": False}
+    assert event["properties"]["exit_code"] == cli.EXIT_ALL_CONNECTORS_FAILED
+    sent = route.calls.last.request.content.decode()
+    assert "ghp_secret" not in sent and "sk-secret" not in sent and "o/r" not in sent
+
+
+def test_a_failed_send_never_changes_the_exit_code(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+
+    async def fake_run(*_args, **_kwargs):
+        raise cli.AuraRunError("agent", "boom")
+
+    monkeypatch.setattr(cli, "run_aura", fake_run)
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post(ENDPOINT).mock(side_effect=httpx.ConnectError("down"))
+        result = CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
+    assert result.exit_code == cli.EXIT_AGENT

@@ -1,0 +1,16 @@
+{
+  "distinct_id": "8443b11a9d245df4",
+  "properties": {
+    "model_provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "trigger": "on-merge",
+    "sources": [
+      "azuredevops"
+    ],
+    "kpi_count": 2,
+    "custom_kpi_count": 0,
+    "dry_run": true,
+    "exit_code": 2,
+    "ci": "none"
+  }
+}

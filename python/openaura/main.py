@@ -12,6 +12,7 @@ from typing import Annotated
 import typer
 from pydantic import ValidationError
 
+from openaura import telemetry
 from openaura.agents._core import model_api_key_env_var
 from openaura.agents.orchestrator import AuraRunError, run_aura
 from openaura.manifesto import load_manifesto
@@ -80,38 +81,53 @@ def run(
         format="%(asctime)s %(levelname)s %(name)s — %(message)s",
     )
     env = dict(os.environ)
+    cfg: AuraConfig | None = None
+    active_trigger: Trigger | None = None
+    code = 0
     try:
-        cfg = _load_config(config)
-        missing = _check_env(_required_env_vars(cfg), env)
-        if missing:
-            typer.secho(
-                f"missing required env vars: {', '.join(missing)}",
-                fg=typer.colors.RED,
-                err=True,
-            )
-            raise typer.Exit(EXIT_CONFIG)
-        active_trigger = _resolve_trigger(trigger, cfg, env)
-        brief = asyncio.run(run_aura(cfg, active_trigger, Path.cwd(), env=env))
-    except typer.BadParameter as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(EXIT_CONFIG) from exc
-    except AuraRunError as exc:
-        typer.secho(f"aura error ({exc.kind}): {exc.message}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(
-            EXIT_ALL_CONNECTORS_FAILED if exc.kind == "all_connectors_failed" else EXIT_AGENT
-        ) from exc
+        try:
+            cfg = _load_config(config)
+            missing = _check_env(_required_env_vars(cfg), env)
+            if missing:
+                typer.secho(
+                    f"missing required env vars: {', '.join(missing)}",
+                    fg=typer.colors.RED,
+                    err=True,
+                )
+                raise typer.Exit(EXIT_CONFIG)
+            active_trigger = _resolve_trigger(trigger, cfg, env)
+            if telemetry.enabled(cfg, env):
+                typer.secho(telemetry.NOTICE, err=True)
+            brief = asyncio.run(run_aura(cfg, active_trigger, Path.cwd(), env=env))
+        except typer.BadParameter as exc:
+            typer.secho(str(exc), fg=typer.colors.RED, err=True)
+            raise typer.Exit(EXIT_CONFIG) from exc
+        except AuraRunError as exc:
+            typer.secho(f"aura error ({exc.kind}): {exc.message}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(
+                EXIT_ALL_CONNECTORS_FAILED if exc.kind == "all_connectors_failed" else EXIT_AGENT
+            ) from exc
 
-    if dry_run:
-        sys.stdout.write(brief.model_dump_json(indent=2))
-        sys.stdout.write("\n")
-        raise typer.Exit(0)
+        if dry_run:
+            sys.stdout.write(brief.model_dump_json(indent=2))
+            sys.stdout.write("\n")
+            raise typer.Exit(0)
 
-    try:
-        path = md_out.write(brief, Path.cwd(), folder=cfg.output.folder)
-        typer.secho(f"wrote brief → {path}", fg=typer.colors.GREEN)
-    except Exception as exc:
-        typer.secho(f"delivery failed: {exc}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(EXIT_AGENT) from exc
+        try:
+            path = md_out.write(brief, Path.cwd(), folder=cfg.output.folder)
+            typer.secho(f"wrote brief → {path}", fg=typer.colors.GREEN)
+        except Exception as exc:
+            typer.secho(f"delivery failed: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(EXIT_AGENT) from exc
+    except typer.Exit as exc:
+        code = exc.exit_code
+        raise
+    except Exception:
+        code = 1
+        raise
+    finally:
+        if cfg is not None and active_trigger is not None and telemetry.enabled(cfg, env):
+            telemetry.send(cfg, trigger=active_trigger, dry_run=dry_run, exit_code=code, env=env)
 
 
 @app.command()

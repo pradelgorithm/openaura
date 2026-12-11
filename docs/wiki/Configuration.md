@@ -25,6 +25,7 @@ kpis: [throughput, cycle_time, blockers, bug_count]
 custom_kpis: []
 output:
   folder: "aura-docs"              # relative, no '..'
+telemetry: true                    # anonymous usage event per run; see Telemetry
 ```
 
 Add an optional `aura.md` next to it with project context (sprint goal, team, KPI targets); a starter

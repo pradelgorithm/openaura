@@ -1,0 +1,16 @@
+{
+  "distinct_id": "c66034837a78769e",
+  "properties": {
+    "model_provider": "openrouter",
+    "model": "anthropic/claude-sonnet-5.5",
+    "trigger": "weekly",
+    "sources": [
+      "github"
+    ],
+    "kpi_count": 4,
+    "custom_kpi_count": 1,
+    "dry_run": false,
+    "exit_code": 0,
+    "ci": "github-actions"
+  }
+}
