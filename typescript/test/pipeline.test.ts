@@ -8,6 +8,7 @@ import {
   type Gathered,
   gather,
   gatherSignalsDirect,
+  keepSet,
   modelApiKeyEnvVar,
   resolveModel,
   strictJsonSchema,
@@ -163,6 +164,17 @@ describe("gather", () => {
     expect(bundle.sets[0]).toEqual(gathered.get("github"));
     expect(fetchMock.mock.calls.length).toBe(githubCalls); // the tool's set, not refetched
     expect(bundle.sets[1]?.error_message).toBeTruthy(); // fetched directly; no ADO env here
+  });
+});
+
+describe("keepSet", () => {
+  it("never lets a failed repeat call replace a good set", () => {
+    const gathered: Gathered = new Map();
+    const good = { source: "github", error_message: null } as never;
+    expect(keepSet(gathered, good)).toBe("github: fetched");
+    const failed = { source: "github", error_message: "503" } as never;
+    expect(keepSet(gathered, failed)).toBe("github: failed (503)");
+    expect(gathered.get("github")).toBe(good);
   });
 });
 

@@ -17,12 +17,10 @@ are given.
 
 ### Gatherer
 
-- Call every connector tool that is configured in `deps.config`. Do not invent tools.
-- Tools that fail return an empty `SignalSet` with `error_message` populated. You must
-  include that SignalSet in the bundle — never drop it silently.
-- Deduplicate items across sources by URL. If the same PR appears in GitHub and ADO, keep
-  the one that is more complete.
-- Output typed `SignalsBundle` only. No prose.
+- Call every connector tool that is configured in `deps.config`, once. Do not invent tools.
+- Each tool keeps the signals it fetched for the brief (a failed fetch is kept too, with its
+  error) and returns a short status. You never repeat, summarize or change the signals.
+- When every configured tool has been called, reply with one line naming the sources fetched.
 
 ### Scorer
 

@@ -49,7 +49,10 @@ def build_gatherer(model: str | Model) -> Agent[AuraDeps, str]:
 
 
 def _keep(deps: AuraDeps, signal_set: SignalSet) -> str:
-    deps.gathered[signal_set.source] = signal_set
+    if not signal_set.error_message or signal_set.source not in deps.gathered:
+        deps.gathered[signal_set.source] = (
+            signal_set  # a failed repeat call never replaces a good set
+        )
     if signal_set.error_message:
         return f"{signal_set.source}: failed ({signal_set.error_message})"
     return f"{signal_set.source}: fetched"

@@ -152,6 +152,14 @@ export async function fetchAzureDevOps(deps: AuraDeps): Promise<SignalSet> {
 /** Sets the gather agent's tool calls fetched, by source (never re-typed by the model). */
 export type Gathered = Map<string, SignalSet>;
 
+/** Keep a tool's set (a failed repeat call never replaces a good one) and return its status. */
+export function keepSet(gathered: Gathered, set: SignalSet): string {
+  if (!set.error_message || !gathered.has(set.source)) gathered.set(set.source, set);
+  return set.error_message
+    ? `${set.source}: failed (${set.error_message})`
+    : `${set.source}: fetched`;
+}
+
 /** Every configured source exactly once: the set the agent already fetched, else fetched now. */
 export async function gatherSignalsDirect(
   deps: AuraDeps,
@@ -179,13 +187,8 @@ export async function gather(
   deps: AuraDeps,
   gathered: Gathered,
 ): Promise<void> {
-  const keep = async (fetch: (d: AuraDeps) => Promise<SignalSet>) => {
-    const set = await fetch(deps);
-    gathered.set(set.source, set);
-    return set.error_message
-      ? `${set.source}: failed (${set.error_message})`
-      : `${set.source}: fetched`;
-  };
+  const keep = async (fetch: (d: AuraDeps) => Promise<SignalSet>) =>
+    keepSet(gathered, await fetch(deps));
   await generateText({
     model,
     system: agentInstructions(),

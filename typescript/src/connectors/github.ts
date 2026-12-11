@@ -122,6 +122,9 @@ export class GitHubConnector {
         labels: label,
       })) {
         if ("pull_request" in issue || !issue.created_at) continue;
+        // An issue labelled both blocker and bug is one blocker, listed under the first label.
+        if (set.open_blockers.some((b: { url: string }) => b.url === href(issue.html_url)))
+          continue;
         set.open_blockers.push({
           title: issue.title,
           url: href(issue.html_url),

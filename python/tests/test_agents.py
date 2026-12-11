@@ -11,7 +11,7 @@ from pydantic_ai.models.test import TestModel
 
 from openaura.agents._core import load_agent_instructions
 from openaura.agents.deps import AuraDeps
-from openaura.agents.gatherer import build_gatherer, gather_signals_direct
+from openaura.agents.gatherer import _keep, build_gatherer, gather_signals_direct
 from openaura.agents.scorer import build_scorer, score_prompt
 from openaura.agents.summarizer import build_summarizer, summarize_prompt
 from openaura.models.brief import Brief, EvidenceLink, RiskItem
@@ -234,3 +234,18 @@ async def test_scorer_prompt_includes_kpis_and_context():
     assert "cycle_time" in prompt
     assert "sprint goal: ship x" in prompt
     assert '"merged_prs"' in prompt
+
+
+def test_a_failed_repeat_call_never_replaces_a_good_set():
+    deps = AuraDeps(
+        config=_config(),
+        project_context="",
+        http=httpx.AsyncClient(),
+        period_start=datetime(2026, 4, 16, tzinfo=UTC),
+        period_end=datetime(2026, 4, 23, tzinfo=UTC),
+        env={},
+    )
+    good = SignalSet(source="github")
+    assert _keep(deps, good) == "github: fetched"
+    assert _keep(deps, SignalSet(source="github", error_message="503")) == "github: failed (503)"
+    assert deps.gathered["github"] is good
