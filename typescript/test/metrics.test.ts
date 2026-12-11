@@ -1,0 +1,75 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { annotate, previousWeek, scopeId } from "../src/history.js";
+import { measure } from "../src/metrics.js";
+import { AuraConfig, Brief, KPIScorecard, SignalSet } from "../src/models.js";
+import { writeBrief } from "../src/render.js";
+import { sharedText } from "../src/shared.js";
+
+it("deduplicates observations and reads the same weekly marker as Python", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "aura-"));
+  const cfg = AuraConfig.parse({
+    project: "Demo",
+    signals: { gitlab: { project: "team/sub/app" } },
+    custom_kpis: ["quality"],
+  });
+  const scope = scopeId(cfg, {});
+  const row = JSON.parse(sharedText("cases/connectors/gitlab/expected.json"));
+  row.open_blockers[0].age_days = 1;
+  const source = SignalSet.parse({ ...row, fetched_at: "2026-04-17T00:00:00Z" });
+  const bundle = {
+    sets: [source, source],
+    period_start: "2026-04-10T00:00:00Z",
+    period_end: "2026-04-17T00:00:00Z",
+  };
+  const model = KPIScorecard.parse({
+    scores: [
+      { name: "throughput", value: 999, target: 4, confidence: "low" },
+      { name: "quality", value: "OK", confidence: "medium" },
+    ],
+    overall_confidence: "high",
+  });
+  const scores = measure(cfg, bundle, model, {});
+  expect(scores.scores.map((s) => s.value)).toEqual([1, 27, 1, 1, "OK"]);
+  expect(scores.scores[0]).toMatchObject({ target: 4, trend: "baseline" });
+  const brief = Brief.parse({
+    project: cfg.project,
+    period_start: "2026-04-10",
+    period_end: "2026-04-17",
+    generated_at: bundle.period_end,
+    executive_summary: "",
+    sprint_activity: "",
+    kpi_scorecard: scores,
+    decisions_needed: ["Ship?"],
+  });
+  annotate(brief, bundle, scope, null);
+  const path = writeBrief(brief, cwd);
+  expect(readFileSync(path, "utf8").endsWith(sharedText("cases/weekly/marker.txt"))).toBe(true);
+  const later = new Date("2026-04-24");
+  expect(previousWeek(cwd, cfg, later, "different")).toBeNull();
+  const prior = previousWeek(cwd, cfg, later, scope);
+  if (!prior) throw new Error("Missing snapshot");
+  source.closed_issues = [];
+  source.merged_prs = source.merged_prs.map((p) => ({ ...p, created_at: null }));
+  const next = measure(cfg, bundle, model, prior.values);
+  expect(next.scores.slice(0, 4).map((s) => s.trend)).toEqual([
+    "flat",
+    "no_signal",
+    "flat",
+    "down",
+  ]);
+  expect(next.scores[1]?.value).toBeNull();
+  expect(next.scores[3]?.value).toBe(0);
+  const nextBrief = Brief.parse(brief);
+  annotate(nextBrief, bundle, scope, prior);
+  expect(nextBrief.findings).toEqual([
+    "Still blocked from last week — Blocked",
+    "Decision repeated from last week — Ship?",
+  ]);
+  source.warnings = ["opened: unavailable"];
+  expect(measure(cfg, bundle, model, {}).scores[2]?.value).toBeNull();
+  writeFileSync(path, "<!-- aura-week-v1:invalid -->");
+  expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
+});

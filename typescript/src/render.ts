@@ -9,14 +9,16 @@ const briefEngine = new Liquid({ ...strict, outputEscape: "escape" });
 const promptEngine = new Liquid(strict);
 
 /** Render the brief with `shared/templates/brief.md.liquid`, HTML-escaping every value. */
-export const renderBrief = (brief: Brief): string =>
-  briefEngine.parseAndRenderSync(sharedText("templates/brief.md.liquid"), brief);
+export function renderBrief(brief: Brief): string {
+  const body = briefEngine.parseAndRenderSync(sharedText("templates/brief.md.liquid"), brief);
+  return brief.weeklySnapshot ? `${body}\n<!-- aura-week-v1:${brief.weeklySnapshot} -->\n` : body;
+}
 
 /** Render `shared/prompts/<name>.liquid`; JSON payloads arrive pre-serialized. */
 export const renderPrompt = (name: string, data: Record<string, unknown> = {}): string =>
   promptEngine.parseAndRenderSync(sharedText(`prompts/${name}.liquid`), data);
 
-export function briefFilename(brief: Brief): string {
+export function briefFilename(brief: Pick<Brief, "project" | "period_end">): string {
   const slug =
     brief.project
       .toLowerCase()

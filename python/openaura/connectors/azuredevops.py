@@ -191,7 +191,7 @@ class AzureDevOpsConnector(Connector):
                         )
                     )
         except httpx.HTTPError:
-            pass  # blocker query is optional — don't degrade the whole set
+            signal_set.warnings.append("opened: unavailable")
 
         # ── Completed PRs across configured repos ──────────────────────────────
         for repo_id in self.config.repos:
@@ -223,7 +223,7 @@ class AzureDevOpsConnector(Connector):
                         )
                     )
             except httpx.HTTPError:
-                continue
+                signal_set.warnings.append("merged: unavailable")
 
         # ── Current iteration (sprint snapshot) ────────────────────────────────
         team = self.config.team

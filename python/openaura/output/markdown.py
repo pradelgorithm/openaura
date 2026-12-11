@@ -19,12 +19,19 @@ def _template() -> Template:
 
 
 def render(brief: Brief) -> str:
-    return _template().render(brief.model_dump(mode="json"))
+    content = _template().render(brief.model_dump(mode="json"))
+    if brief._weekly_snapshot:
+        content += f"\n<!-- aura-week-v1:{brief._weekly_snapshot} -->\n"
+    return content
 
 
 def filename(brief: Brief) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", brief.project.lower()).strip("-") or "project"
-    return f"{brief.period_end.isoformat()}-{slug}-brief.md"
+    return dated_filename(brief.project, brief.period_end.isoformat())
+
+
+def dated_filename(project: str, end: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", project.lower()).strip("-") or "project"
+    return f"{end}-{slug}-brief.md"
 
 
 def write(brief: Brief, cwd: Path, folder: str = "aura-docs") -> Path:

@@ -144,58 +144,64 @@ export class AzureDevOpsConnector {
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
         "AND [System.Tags] CONTAINS 'Blocked' AND [System.State] <> 'Closed'",
     };
-    await optional(async () => {
-      const ids = ((await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [])
-        .map((w: Json) => w.id)
-        .slice(0, 100);
-      if (!ids.length) return;
-      const batch = await this.post("/_apis/wit/workitemsbatch", {
-        ids,
-        fields: ["System.Id", "System.Title", "System.CreatedDate"],
-      });
-      for (const wi of batch.value ?? []) {
-        const f = wi.fields ?? {};
-        const created = f["System.CreatedDate"];
-        if (!created) continue;
-        set.open_blockers.push({
-          title: f["System.Title"] ?? "",
-          url: this.workItemUrl(Number(f["System.Id"])),
-          created_at: created,
-          age_days: Math.floor((Date.now() - Date.parse(created)) / 86_400_000),
-          label_or_tag: "Blocked",
-          source: this.source,
+    await optional(
+      () => set.warnings.push("opened: unavailable"),
+      async () => {
+        const ids = ((await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [])
+          .map((w: Json) => w.id)
+          .slice(0, 100);
+        if (!ids.length) return;
+        const batch = await this.post("/_apis/wit/workitemsbatch", {
+          ids,
+          fields: ["System.Id", "System.Title", "System.CreatedDate"],
         });
-      }
-    });
-
-    // ── Completed PRs across configured repos ────────────────────────────────
-    for (const repo of this.config.repos) {
-      await optional(async () => {
-        const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
-          "searchCriteria.status": "completed",
-          "searchCriteria.minTime": since.toISOString(),
-          $top: 100,
-        });
-        for (const pr of prs.value ?? []) {
-          if (!pr.closedDate || Date.parse(pr.closedDate) < sinceMs) continue;
-          set.merged_prs.push({
-            title: pr.title ?? "",
-            author: pr.createdBy?.displayName ?? "unknown",
-            merged_at: pr.closedDate,
-            created_at: pr.creationDate ?? null,
-            url: href(
-              `https://dev.azure.com/${this.org}/${this.project}/_git/${repo}/pullrequest/${pr.pullRequestId}`,
-            ),
-            labels: (pr.labels ?? []).map((l: Json) => l.name ?? ""),
+        for (const wi of batch.value ?? []) {
+          const f = wi.fields ?? {};
+          const created = f["System.CreatedDate"];
+          if (!created) continue;
+          set.open_blockers.push({
+            title: f["System.Title"] ?? "",
+            url: this.workItemUrl(Number(f["System.Id"])),
+            created_at: created,
+            age_days: Math.floor((Date.now() - Date.parse(created)) / 86_400_000),
+            label_or_tag: "Blocked",
             source: this.source,
           });
         }
-      });
+      },
+    );
+
+    // ── Completed PRs across configured repos ────────────────────────────────
+    for (const repo of this.config.repos) {
+      await optional(
+        () => set.warnings.push("merged: unavailable"),
+        async () => {
+          const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
+            "searchCriteria.status": "completed",
+            "searchCriteria.minTime": since.toISOString(),
+            $top: 100,
+          });
+          for (const pr of prs.value ?? []) {
+            if (!pr.closedDate || Date.parse(pr.closedDate) < sinceMs) continue;
+            set.merged_prs.push({
+              title: pr.title ?? "",
+              author: pr.createdBy?.displayName ?? "unknown",
+              merged_at: pr.closedDate,
+              created_at: pr.creationDate ?? null,
+              url: href(
+                `https://dev.azure.com/${this.org}/${this.project}/_git/${repo}/pullrequest/${pr.pullRequestId}`,
+              ),
+              labels: (pr.labels ?? []).map((l: Json) => l.name ?? ""),
+              source: this.source,
+            });
+          }
+        },
+      );
     }
 
     // ── Current iteration (sprint snapshot) ──────────────────────────────────
     const team = this.config.team ? `/${this.config.team}` : "";
-    await optional(async () => {
+    await optional(null, async () => {
       const current = (
         await this.get(`${team}/_apis/work/teamsettings/iterations`, { $timeframe: "current" })
       ).value?.[0];
@@ -217,7 +223,7 @@ export class AzureDevOpsConnector {
     });
 
     // ── Pipeline runs ────────────────────────────────────────────────────────
-    await optional(async () => {
+    await optional(null, async () => {
       for (const pipeline of (await this.get("/_apis/pipelines", { $top: 50 })).value ?? []) {
         const runs = await this.get(`/_apis/pipelines/${pipeline.id}/runs`, { $top: 20 });
         for (const run of runs.value ?? []) {
@@ -245,10 +251,14 @@ export class AzureDevOpsConnector {
 }
 
 /** Run an optional section: HTTP failures are skipped, anything else still fails the connector. */
-async function optional(section: () => Promise<void>): Promise<void> {
+async function optional(
+  onFailure: (() => void) | null,
+  section: () => Promise<void>,
+): Promise<void> {
   try {
     await section();
   } catch (err) {
     if (!isHttpError(err)) throw err;
+    onFailure?.();
   }
 }

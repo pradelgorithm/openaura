@@ -10,7 +10,7 @@ const strings = () => z.array(z.string()).default([]);
 export const SourceName = z.enum(["github", "azuredevops", "gitlab"]);
 export type SourceName = z.infer<typeof SourceName>;
 export const Confidence = z.enum(["high", "medium", "low"]);
-export const Trend = z.enum(["up", "down", "flat", "no_signal"]);
+export const Trend = z.enum(["up", "down", "flat", "baseline", "no_signal"]);
 
 // ── Signals ─────────────────────────────────────────────────────────────────
 export const MergedPR = z.object({
@@ -158,7 +158,7 @@ export const Brief = z.object({
   confidence: Confidence.default("medium"),
   connector_warnings: strings(),
 });
-export type Brief = z.infer<typeof Brief>;
+export type Brief = z.infer<typeof Brief> & { weeklySnapshot?: string };
 
 // ── Config (aura.config.yml) ────────────────────────────────────────────────
 export const GitHubConfig = z.object({

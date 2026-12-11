@@ -12,6 +12,8 @@ import {
   score,
   summarize,
 } from "./agents.js";
+import { annotate, previousWeek, scopeId } from "./history.js";
+import { measure } from "./metrics.js";
 import {
   type AuraConfig,
   allFailed,
@@ -56,7 +58,9 @@ function lastBriefAnchor(briefs: string): Date | null {
     .map((name) => name.slice(0, 10))
     .filter(
       (d) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d),
+        /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+        Number.isFinite(Date.parse(d)) &&
+        new Date(`${d}T00:00:00Z`).toISOString().startsWith(d),
     )
     .sort();
   const newest = dates.at(-1);
@@ -91,7 +95,7 @@ export async function runAura(
     );
   }
 
-  const scorecard = await score(
+  const inferred = await score(
     llm,
     signals,
     [...config.kpis, ...config.custom_kpis],
@@ -99,13 +103,16 @@ export async function runAura(
   ).catch((err: Error) => {
     throw new AuraRunError("agent", `scorer failed: ${err.message}`);
   });
+  const scope = scopeId(config, env);
+  const prior = trigger === "on-merge" ? null : previousWeek(cwd, config, periodEnd, scope);
+  const scorecard = measure(config, signals, inferred, prior?.values ?? {});
   const brief = await summarize(llm, config.project, signals, scorecard, projectContext).catch(
     (err: Error) => {
       throw new AuraRunError("agent", `summarizer failed: ${err.message}`);
     },
   );
 
-  return Brief.parse({
+  const result = Brief.parse({
     ...brief,
     connector_warnings: warnings(signals),
     confidence: scorecard.overall_confidence,
@@ -115,6 +122,8 @@ export async function runAura(
     project: config.project,
     kpi_scorecard: scorecard,
   });
+  if (trigger !== "on-merge") annotate(result, signals, scope, prior);
+  return result;
 }
 
 async function runGatherer(

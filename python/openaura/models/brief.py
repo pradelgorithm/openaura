@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, PrivateAttr
 
 from openaura.models.kpis import Confidence, KPIScorecard
 
@@ -26,6 +26,7 @@ class RiskItem(BaseModel):
 
 
 class Brief(BaseModel):
+    _weekly_snapshot: str | None = PrivateAttr(default=None)
     project: str
     period_start: date
     period_end: date
