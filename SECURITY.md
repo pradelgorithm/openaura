@@ -31,7 +31,9 @@ Please include:
 | Fix released for medium / low | within 90 days |
 
 We publish a [GitHub Security Advisory](https://github.com/pradelgorithm/openaura/security/advisories)
-once a fix ships, crediting the reporter unless anonymity is requested.
+once a fix ships. Credit each reporter using the name or alias they approve. Honor requests
+for anonymity. If a reporter has not replied, thank an unnamed reporter without identifying
+details and offer to update the credit later.
 
 ## Reporter credit and disclosure checklist
 
@@ -41,7 +43,7 @@ reproduction steps there until coordinated disclosure. Use this checklist before
 - [ ] Record the receipt date, acknowledgment date, affected versions, severity, owner and target fix date.
 - [ ] Ask each reporter privately how they want to be credited or whether they prefer anonymity.
       Record their choice and the exact approved attribution. If consent is unclear, follow up
-      privately and keep the identity confidential.
+      privately and use the unnamed acknowledgment until they reply.
 - [ ] Link the fix, regression test, affected and fixed versions, and any assigned CVE or GHSA.
       Document the reason if the report is a duplicate or does not affect the project.
 - [ ] At disclosure, credit every consenting reporter in the advisory and link it in the release
@@ -71,7 +73,9 @@ Keep any separate report of an Open AURA vulnerability in the private process ab
 OpenAURA runs in CI and reads signals from external APIs. It:
 
 - Accepts secrets only from environment variables (never from config files).
-- Redacts recognized token formats from connector errors. Keep secrets out of project context and free text.
+- Redacts recognized token formats in the shared connector error handler. Azure DevOps work item
+  query (WIQL) errors can bypass that handler. Treat error messages as sensitive and review them
+  before sharing logs or briefs.
 - Requires `https://` base URLs on all connector calls.
 
 If you find a path where a secret leaks to logs, output briefs, or any third party,
