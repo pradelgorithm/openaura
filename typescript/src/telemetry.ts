@@ -8,9 +8,14 @@ import { type Env, modelId } from "./agents.js";
 import type { AuraConfig } from "./models.js";
 
 export const HOST = "https://eu.i.posthog.com";
-const PROVIDERS = ["anthropic", "google", "openai", "openrouter"];
-// A public model name; fine-tunes ("ft:…:org:…"), URLs and other custom IDs are sent as "custom".
-const PUBLIC_MODEL = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/;
+// Each provider's public model families (OpenRouter: its public vendor/model catalog slugs). Anything
+// else, such as fine-tunes ("ft:…:org:…"), deployment names, URLs or typos, is sent as "custom".
+const PUBLIC_MODELS: Record<string, RegExp> = {
+  anthropic: /^claude-(?:opus|sonnet|haiku|fable|\d)[a-z0-9.-]*$/,
+  openai: /^(?:gpt-\d|o\d|chatgpt-)[a-z0-9.-]*$/,
+  google: /^(?:gemini|gemma)-\d[a-z0-9.-]*$/,
+  openrouter: /^[a-z0-9-]+\/[a-z0-9._-]+(?::[a-z]+)?$/,
+};
 const TOKEN = "phc_ph3UvkGzDY249n5XSVFJ6kTSQhK6G84QDed7H2gqpH7c"; // public, write-only project token
 export const NOTICE =
   "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief " +
@@ -37,7 +42,7 @@ function ci(env: Env): string {
   if (env.GITHUB_ACTIONS === "true") return "github-actions";
   if (env.TF_BUILD) return "azure-pipelines";
   if (env.GITLAB_CI) return "gitlab";
-  return env.CI ? "other" : "none";
+  return env.CI === "true" ? "other" : "none";
 }
 
 export interface RunFacts {
@@ -53,10 +58,10 @@ export function properties(config: AuraConfig, run: RunFacts): Record<string, un
   const split = id.indexOf(":");
   const provider = id.slice(0, split);
   const model = id.slice(split + 1);
-  const known = PROVIDERS.includes(provider);
+  const pub = Object.hasOwn(PUBLIC_MODELS, provider) ? PUBLIC_MODELS[provider] : undefined;
   return {
-    model_provider: known ? provider : "other",
-    model: known && PUBLIC_MODEL.test(model) ? model : "custom",
+    model_provider: pub ? provider : "other",
+    model: pub && model.length <= 100 && pub.test(model) ? model : "custom",
     trigger: run.trigger,
     sources: (["azuredevops", "github"] as const).filter((s) => config.signals[s] != null),
     kpi_count: config.kpis.length,

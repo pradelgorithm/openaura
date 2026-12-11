@@ -11,7 +11,7 @@ Event `aura_run`, to the project's PostHog (EU cloud, client IP addresses discar
 |---|---|
 | `version`, `runtime`, `runtime_version`, `os` | `0.3.0`, `node`, `24.22.3`, `linux` |
 | `ci` | `github-actions`, `azure-pipelines`, `gitlab`, `other` or `none` |
-| `model_provider`, `model` | `openrouter`, `anthropic/claude-sonnet-5.5`. Fine-tunes, URLs and other custom model IDs are sent as `custom`, unknown providers as `other` |
+| `model_provider`, `model` | `openrouter`, `anthropic/claude-sonnet-5.5`. Only names from a provider's public model families are sent (`claude-…`, `gpt-<n>…`/`o<n>…`, `gemini-<n>…`/`gemma-<n>…`, OpenRouter `vendor/model`); fine-tunes, deployment names, URLs and anything else are sent as `custom`, unknown providers as `other` |
 | `trigger`, `dry_run`, `exit_code` | `weekly`, `false`, `0` |
 | `sources` | `["github"]` |
 | `kpi_count`, `custom_kpi_count` | `4`, `1` |

@@ -117,3 +117,64 @@ def test_send_returns_within_its_deadline_on_a_slow_endpoint(tmp_path) -> None:
         start = time.monotonic()
         telemetry.send(cfg, trigger="weekly", dry_run=False, exit_code=0, env={})
         assert time.monotonic() - start < 3
+
+
+@pytest.mark.parametrize(
+    ("env", "ci"),
+    [
+        ({"GITHUB_ACTIONS": "true"}, "github-actions"),
+        ({"TF_BUILD": "True"}, "azure-pipelines"),
+        ({"GITLAB_CI": "true"}, "gitlab"),
+        ({"CI": "true"}, "other"),
+        ({"CI": "false"}, "none"),
+        ({}, "none"),
+    ],
+)
+def test_ci_provider(env: dict[str, str], ci: str) -> None:
+    cfg = AuraConfig.model_validate({"project": "p", "signals": {"github": {"repo": "o/r"}}})
+    props = telemetry.properties(cfg, trigger="weekly", dry_run=False, exit_code=0, env=env)
+    assert props["ci"] == ci
+
+
+def test_ctrl_c_is_reported_as_130(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+
+    async def interrupted(*_args, **_kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "run_aura", interrupted)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
+    (event,) = json.loads(route.calls.last.request.content)["batch"]
+    assert event["properties"]["exit_code"] == 130
+
+
+def test_a_thread_that_cannot_start_never_raises(monkeypatch) -> None:
+    def no_threads(*_args, **_kwargs):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(telemetry.threading.Thread, "start", no_threads)
+    cfg = AuraConfig.model_validate({"project": "p", "signals": {"github": {"repo": "o/r"}}})
+    telemetry.send(cfg, trigger="weekly", dry_run=False, exit_code=0, env={})
+
+
+def test_an_unexpected_error_is_reported_as_1(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+
+    async def crash(*_args, **_kwargs):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(cli, "run_aura", crash)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
+    assert isinstance(result.exception, RuntimeError)
+    (event,) = json.loads(route.calls.last.request.content)["batch"]
+    assert event["properties"]["exit_code"] == 1

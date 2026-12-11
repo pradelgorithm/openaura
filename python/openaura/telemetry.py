@@ -22,9 +22,14 @@ from openaura.agents._core import model_id
 from openaura.models.config import AuraConfig
 
 HOST = "https://eu.i.posthog.com"
-PROVIDERS = ("anthropic", "google", "openai", "openrouter")
-# A public model name; fine-tunes ("ft:…:org:…"), URLs and other custom IDs are sent as "custom".
-_PUBLIC_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
+# Each provider's public model families (OpenRouter: its public vendor/model catalog slugs).
+# Anything else, such as fine-tunes ("ft:…:org:…"), deployment names, URLs or typos, is "custom".
+_PUBLIC_MODELS = {
+    "anthropic": re.compile(r"claude-(?:opus|sonnet|haiku|fable|\d)[a-z0-9.-]*"),
+    "openai": re.compile(r"(?:gpt-\d|o\d|chatgpt-)[a-z0-9.-]*"),
+    "google": re.compile(r"(?:gemini|gemma)-\d[a-z0-9.-]*"),
+    "openrouter": re.compile(r"[a-z0-9-]+/[a-z0-9._-]+(?::[a-z]+)?"),
+}
 TOKEN = "phc_ph3UvkGzDY249n5XSVFJ6kTSQhK6G84QDed7H2gqpH7c"  # noqa: S105 - public, write-only project token
 NOTICE = (
     "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief "
@@ -53,7 +58,7 @@ def _ci(env: Mapping[str, str]) -> str:
         return "azure-pipelines"
     if env.get("GITLAB_CI"):
         return "gitlab"
-    return "other" if env.get("CI") else "none"
+    return "other" if env.get("CI") == "true" else "none"
 
 
 def properties(
@@ -61,10 +66,10 @@ def properties(
 ) -> dict[str, object]:
     """The language-neutral part of the event (``shared/cases/telemetry``)."""
     provider, _, model = model_id(config.model).partition(":")
-    known = provider in PROVIDERS
+    public = _PUBLIC_MODELS.get(provider)
     return {
-        "model_provider": provider if known else "other",
-        "model": model if known and _PUBLIC_MODEL.fullmatch(model) else "custom",
+        "model_provider": provider if public else "other",
+        "model": model if public and len(model) <= 100 and public.fullmatch(model) else "custom",
         "trigger": trigger,
         "sources": [s for s in ("azuredevops", "github") if getattr(config.signals, s) is not None],
         "kpi_count": len(config.kpis),
@@ -113,6 +118,7 @@ def send(
             )
 
     # httpx's timeout is per network step; the daemon thread gives the whole send one deadline.
-    thread = threading.Thread(target=post, daemon=True)
-    thread.start()
-    thread.join(2)
+    with contextlib.suppress(Exception):  # e.g. no thread can be started: keep the run's result
+        thread = threading.Thread(target=post, daemon=True)
+        thread.start()
+        thread.join(2)

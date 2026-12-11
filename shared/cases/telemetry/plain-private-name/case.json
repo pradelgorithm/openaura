@@ -1,0 +1,17 @@
+{
+  "config": {
+    "project": "Payments",
+    "model": "openai:acme-payments-private",
+    "signals": {
+      "github": {
+        "repo": "acme/payments"
+      }
+    }
+  },
+  "trigger": "weekly",
+  "dry_run": false,
+  "exit_code": 0,
+  "env": {
+    "CI": "false"
+  }
+}
