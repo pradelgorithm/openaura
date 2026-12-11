@@ -122,8 +122,8 @@ jobs:
       - uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9  # v3.5.0
         with:
           inputs: ./dist/*.tar.gz ./dist/*.whl
-      - name: Attach the distributions to the release
+      - name: Attach the distributions and their Sigstore bundles to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
-        run: gh release upload "$TAG" dist/*.tar.gz dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/*.tar.gz dist/*.whl dist/*.sigstore.json --clobber --repo "$GITHUB_REPOSITORY"

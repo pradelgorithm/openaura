@@ -109,3 +109,30 @@ async def test_github_pagination_stays_on_the_api_host():
             pages = await connector._paginate("/repos/o/r/pulls")
     assert pages == [{"n": 1}]
     assert not evil.called
+
+
+@pytest.mark.asyncio
+async def test_an_issue_labelled_blocker_and_bug_is_one_blocker():
+    issue = {
+        "title": "Deploys hang",
+        "html_url": "https://github.com/o/r/issues/9",
+        "created_at": "2026-04-20T10:00:00Z",
+    }
+    config = GitHubConfig(repo="o/r")
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(
+            "https://api.github.com/repos/o/r/issues", params={"state": "open", "labels": "blocker"}
+        ).mock(return_value=httpx.Response(200, json=[issue]))
+        mock.get(
+            "https://api.github.com/repos/o/r/issues", params={"state": "open", "labels": "bug"}
+        ).mock(return_value=httpx.Response(200, json=[issue]))
+        mock.get(url__startswith="https://api.github.com/").mock(
+            return_value=httpx.Response(200, json=[])
+        )
+        async with httpx.AsyncClient(timeout=5) as client:
+            signals = await GitHubConnector(client, config, token="t").fetch(
+                datetime(2026, 4, 16, tzinfo=UTC)
+            )
+    assert [(str(b.url), b.label_or_tag) for b in signals.open_blockers] == [
+        ("https://github.com/o/r/issues/9", "blocker")
+    ]

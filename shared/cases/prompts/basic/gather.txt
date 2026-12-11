@@ -1,1 +1,1 @@
-Gather signals for the reporting period. Call every connector tool that is enabled in the config. Do not invent tools. Deduplicate by URL. Return the SignalsBundle.
+Gather signals for the reporting period. Call each connector tool that is enabled in the config, once. Do not invent tools. Each tool keeps its signals for the brief and returns a short status; when every enabled tool has been called, reply with one line naming the sources you fetched.

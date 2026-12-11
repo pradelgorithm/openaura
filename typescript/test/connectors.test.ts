@@ -81,6 +81,27 @@ describe("degradation", () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ redirect: "error" });
   });
 
+  it("lists an issue labelled both blocker and bug once", async () => {
+    const issue = {
+      title: "Deploys hang",
+      html_url: "https://github.com/a/b/issues/9",
+      created_at: "2026-04-20T10:00:00Z",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL) => {
+        const label = new URL(url).searchParams.get("labels");
+        const body = label === "blocker" || label === "bug" ? [issue] : [];
+        return new Response(JSON.stringify(body));
+      }),
+    );
+    const connector = new GitHubConnector(GitHubConfig.parse({ repo: "a/b" }), "t");
+    const signals = await connector.fetch(new Date("2026-04-16T00:00:00Z"));
+    expect(signals.open_blockers.map((b) => [b.url, b.label_or_tag])).toEqual([
+      ["https://github.com/a/b/issues/9", "blocker"],
+    ]);
+  });
+
   it("requires tokens and https", () => {
     expect(() => GitHubConnector.fromConfig(GitHubConfig.parse({ repo: "a/b" }), {})).toThrow(
       ConnectorError,
