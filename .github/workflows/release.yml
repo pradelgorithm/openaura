@@ -1,10 +1,12 @@
 name: Release
 
-# Publishing starts only when a maintainer publishes a GitHub Release: merging to main or pushing a
-# tag never publishes. The `pypi` and `npm` environments also wait for a maintainer's approval.
+# Publishes a release to PyPI and npm. Started by the Release PR workflow when the release PR is
+# merged (workflow_dispatch on the new v* tag), or by a release a maintainer publishes by hand.
+# Merging other PRs or pushing a tag never publishes; the `pypi` and `npm` environments accept v* tags only.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
           persist-credentials: false
       - name: Release tag matches both package versions
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           py=$(sed -nE 's/^__version__ = "([^"]+)".*/\1/p' python/openaura/__init__.py)
           js=$(node -p "require('./typescript/package.json').version")
@@ -112,5 +114,5 @@ jobs:
       - name: Attach the distributions to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: gh release upload "$TAG" dist/*.tar.gz dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"

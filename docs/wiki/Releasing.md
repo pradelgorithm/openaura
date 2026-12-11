@@ -1,20 +1,22 @@
 # Releasing
 
-Merging to `main` never publishes anything. A release takes three deliberate steps.
+Merging an ordinary PR to `main` never publishes anything. **Merging the release PR is the release.**
 
 1. **Release PR.** On every merge to `main`, release-please keeps a PR open titled
    `chore(main): release X.Y.Z`. It bumps the version in `python/openaura/__init__.py` and
    `typescript/package.json` together and updates `CHANGELOG.md` from the Conventional Commit titles
-   (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). Its checks need one
-   "Approve workflows to run" click because a bot opened it.
-2. **Draft release.** Merging the release PR creates a **draft** GitHub Release with the tag `vX.Y.Z`
-   and the changelog as notes. Nothing is published yet.
-3. **Publish and approve.** Review the draft and click **Publish release**. The release workflow then:
+   (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). The Release PR workflow
+   starts CI, CodeQL and Scorecard on it, because GitHub starts no workflows for a PR opened with the
+   workflow token.
+2. **Merge it.** release-please publishes the GitHub Release `vX.Y.Z` with the changelog as notes,
+   then starts the release workflow on that tag, which:
    - checks the tag equals `v` + both package versions, and stops if not;
    - builds the sdist and wheel (with build provenance);
-   - waits for your approval of the **pypi** and **npm** environments (Actions → the run → Review deployments);
-   - publishes to PyPI and npm with Trusted Publishing (no stored tokens; npm gets provenance);
+   - publishes to PyPI and npm with Trusted Publishing (no stored tokens; npm gets provenance), from
+     the `pypi` and `npm` environments, which accept `v*` tags only;
    - attaches the Sigstore-signed Python distributions to the release.
+
+A release you publish by hand in the GitHub UI also starts the release workflow.
 
 ## One-time setup
 
@@ -28,7 +30,7 @@ Merging to `main` never publishes anything. A release takes three deliberate ste
 |---|---|
 | npm `404 … you do not have permission` | the npm trusted publisher is missing or does not match `release.yml` + `npm` |
 | "release vX does not match PyPI … / npm …" | the release tag and the two package versions differ |
-| Release workflow never starts | the release is still a draft, or was created with `GITHUB_TOKEN` |
-| Publish job waiting | it is waiting for your environment approval |
+| Release workflow never starts | the Release PR workflow's "Publish the release" step failed; run `gh workflow run release.yml --ref vX.Y.Z` |
+| Release PR has no checks | the dispatch step failed; run `gh workflow run ci.yml --ref <release branch>` (and `codeql.yml`, `scorecard.yml`) |
 
 A failed publish job can be re-run from the same run after fixing the cause; no new tag is needed.

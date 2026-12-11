@@ -93,8 +93,8 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
 - pnpm refuses trust downgrades (`trustPolicy: no-downgrade`), git/URL sub-dependencies and
   unapproved install scripts; lockfiles are always installed with `--locked`/`--frozen-lockfile`.
 - Third-party GitHub Actions pinned to full commit SHAs; checkouts never persist the token.
-- Releases only start from a published GitHub Release, and the `pypi` and `npm` environments
-  wait for a maintainer's approval (deployments allowed from `v*` tags only).
+- Only merging the release PR (or a release a maintainer publishes) publishes, and only from the
+  `pypi` and `npm` environments, which accept `v*` tags only.
 - PyPI and npm publish via Trusted Publishing (OIDC, no stored tokens); PyPI artifacts carry
   SLSA build provenance and PEP 740 attestations, npm packages carry npm provenance, and the
   Python distributions are signed with Sigstore on the GitHub Release.
@@ -109,8 +109,8 @@ This repository keeps security automation under `.github/`:
   Tuesdays at 04:15 UTC, and manual dispatch.
 - `.github/workflows/ci.yml` runs linting, type checks, Bandit, tests, coverage,
   dependency audit, package build, `twine check`, and install smoke testing.
-- `.github/workflows/release.yml` runs when a GitHub Release is published: it checks the tag
-  matches both package versions, builds, and (after approval) publishes to PyPI and npm via
+- `.github/workflows/release.yml` runs when the release PR is merged (or a GitHub Release is
+  published): it checks the tag matches both package versions, builds, and publishes to PyPI and npm via
   Trusted Publishing, generates build provenance attestations, and attaches Sigstore-signed
   distributions to the release.
 - `.github/release.yml` configures GitHub's automatically generated release notes.

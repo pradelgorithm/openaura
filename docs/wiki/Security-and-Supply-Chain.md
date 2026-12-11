@@ -20,8 +20,8 @@ down. Report vulnerabilities privately, as described in
 
 - Every third-party action is pinned to a full commit SHA; checkouts never persist the token; workflow
   tokens default to read-only and each job asks only for what it needs.
-- Publishing needs a published GitHub Release **and** your approval of the `pypi` and `npm`
-  environments, which only accept `v*` tags. Release tags cannot be moved or deleted.
+- Only merging the release PR (or publishing a release by hand) publishes, and only from the `pypi`
+  and `npm` environments, which accept `v*` tags only. Release tags cannot be moved or deleted.
 - PyPI and npm use Trusted Publishing (OIDC). PyPI uploads carry build provenance and PEP 740
   attestations; npm packages carry npm provenance; the Python distributions are Sigstore-signed.
 

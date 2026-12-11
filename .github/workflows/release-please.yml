@@ -1,8 +1,11 @@
 name: Release PR
 
 # Keeps a "release PR" open that bumps both package versions and CHANGELOG.md from the
-# Conventional Commits merged to main. Merging it only drafts a GitHub Release; nothing is
-# published until a maintainer publishes that draft and approves the deployments (release.yml).
+# Conventional Commits merged to main. Merging it publishes the GitHub Release and its tag, then
+# starts release.yml on that tag, which publishes to PyPI and npm.
+#
+# Anything this job creates with the workflow token starts no workflows, except workflow_dispatch:
+# so it dispatches the release, and the required checks for its own PR, explicitly.
 on:
   push:
     branches: [main]
@@ -17,11 +20,28 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     permissions:
-      contents: write        # release branch, draft release and its tag
+      contents: write        # release branch, the release and its tag
       pull-requests: write   # open / update the release PR
       issues: write          # release PR labels
+      actions: write         # dispatch release.yml and the release PR's checks
     steps:
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      - name: Publish the release
+        if: steps.rp.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: gh workflow run release.yml --ref "$TAG" --repo "$GITHUB_REPOSITORY"
+      - name: Run the required checks on the release PR
+        if: steps.rp.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.rp.outputs.pr).headBranchName }}
+        run: |
+          for wf in ci.yml codeql.yml scorecard.yml; do
+            gh workflow run "$wf" --ref "$BRANCH" --repo "$GITHUB_REPOSITORY"
+          done
