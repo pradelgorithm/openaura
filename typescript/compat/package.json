@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "The older TypeScript releases CI also builds the CLI with (ci.yml, typescript-compat). Installed with npm ci.",
+  "devDependencies": {
+    "typescript-5.9.3": "npm:typescript@5.9.3",
+    "typescript-6.0.3": "npm:typescript@6.0.3"
+  }
+}
