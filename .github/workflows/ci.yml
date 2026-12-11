@@ -76,6 +76,7 @@ jobs:
           python-version: "3.12"
       - name: Audit the locked dependencies (runtime + dev)
         run: |
+          set -o pipefail   # a failed export must fail the step, not hand pip-audit a short list
           # Drop environment markers: pip-audit skips a requirement whose marker is false on this runner
           # (colorama is Windows-only), and every locked package must be audited.
           uv export --locked --no-emit-project --format requirements-txt \
