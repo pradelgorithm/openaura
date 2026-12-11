@@ -17,6 +17,11 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
    - attaches the Sigstore-signed Python distributions and their build provenance
      (`open_aura-X.Y.Z.intoto.jsonl`) to the release.
 
+After publishing, check the [release verification instructions](https://github.com/pradelgorithm/openaura/blob/main/docs/wiki/Security-and-Supply-Chain.md#verify-a-release).
+For security fixes, complete the [private credit checklist](https://github.com/pradelgorithm/openaura/blob/main/SECURITY.md#reporter-credit-and-disclosure-checklist)
+and check that the public notes identify the relevant published advisories. Link new project
+achievements from the README within 48 hours of recognition.
+
 A release you publish by hand in the GitHub UI also starts the release workflow. If a publish job
 fails, fix the cause and use **Re-run failed jobs** on that run: a new run would publish to PyPI and
 npm again, and the registry that already has the version would fail it. A re-run reuses that run's

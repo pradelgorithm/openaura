@@ -32,6 +32,7 @@ Without a global install, prefix each command with `npx openaura`, for example `
 - [[Releasing]]: how a release is cut, approved and published
 - [[Telemetry]]: the pseudonymous usage event and how to turn it off
 - [[Security and Supply Chain|Security-and-Supply-Chain]]: what protects users and the build
+- [[Security Assurance|Security-Assurance]]: threat model, trust boundaries and limits
 - [[Repository Rules|Repository-Rules]]: branch, tag and merge rules
 
 These pages are generated from [`docs/wiki/`](https://github.com/pradelgorithm/openaura/tree/main/docs/wiki)
