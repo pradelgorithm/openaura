@@ -64,11 +64,10 @@ read the relative `exclude-newer` setting and rewrites `uv.lock` without the coo
 
 ## Releasing
 
-Merging to `main` never publishes anything. release-please keeps a release PR open that bumps
-both package versions (`python/openaura/__init__.py`, `typescript/package.json`) and
-`CHANGELOG.md` from Conventional Commit titles. Merging it creates a **draft** GitHub Release;
-publishing that draft starts the release workflow, which waits for your approval of the `pypi`
-and `npm` deployments. Full walkthrough: the [Releasing](https://github.com/pradelgorithm/openaura/wiki/Releasing)
+Merging an ordinary PR to `main` never publishes anything. release-please keeps a release PR
+open that bumps both package versions (`python/openaura/__init__.py`, `typescript/package.json`)
+and `CHANGELOG.md` from Conventional Commit titles. Merging it is the release: it publishes the
+GitHub Release and its tag, and the release workflow publishes to PyPI and npm. Full walkthrough: the [Releasing](https://github.com/pradelgorithm/openaura/wiki/Releasing)
 wiki page.
 
 ## Commit style
