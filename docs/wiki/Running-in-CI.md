@@ -49,6 +49,19 @@ Pin actions to commit SHAs in production workflows, and only pass the model key 
 If your default branch requires pull requests, `git push` is rejected: push the brief to a branch and
 open a pull request instead (for example with `gh pr create`, which needs `pull-requests: write`).
 
+## Open AURA's own weekly brief
+
+The Open AURA repository runs the checked-out CLI on Fridays at 17:17 UTC. It reads public
+activity from the repository and keeps the dated Markdown files on the
+[`aura-briefs` branch](https://github.com/pradelgorithm/openaura/tree/aura-briefs), which the
+first publication creates.
+
+Add an Actions repository secret named `AURA_OPENROUTER_API_KEY` to enable generation.
+Use **Actions → Open AURA weekly brief → Run workflow** on `main` to preview the brief as a
+downloadable artifact. Select **Publish the brief to the aura-briefs branch** to publish a
+manual run. Scheduled runs publish automatically after successful generation. Treat the public
+reports as AI-generated summaries and verify claims against their source links.
+
 ## On-merge briefs
 
 Run `aura run --trigger on-merge` (or set `AURA_TRIGGER=on-merge`) from a workflow on pushes to your
