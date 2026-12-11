@@ -24,7 +24,7 @@ already has. The product README lives in the
 
 - Node.js 22.12 or newer
 - A model key: Anthropic, OpenAI, Google Gemini, or one OpenRouter key for any of them
-- At least one signal source: GitHub or Azure DevOps
+- At least one signal source: GitHub, GitLab.com or Azure DevOps
 
 The source builds with TypeScript 5.x, 6.x and 7.x; CI type-checks and builds it with each.
 
@@ -71,6 +71,7 @@ Secrets stay in environment variables; the config only names them.
 | `google:` models (Gemini) | `GOOGLE_API_KEY` |
 | `openrouter:` models (any vendor, one key) | `OPENROUTER_API_KEY` |
 | GitHub connector | `GITHUB_TOKEN` |
+| GitLab.com connector | `GITLAB_TOKEN` with `read_api` |
 | Azure DevOps org / project / token | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_TOKEN` |
 
 Token scopes: a GitHub fine-grained token needs read-only **Pull requests**, **Issues** and
@@ -78,6 +79,11 @@ Token scopes: a GitHub fine-grained token needs read-only **Pull requests**, **I
 access to **Work Items**, **Code** and **Build**.
 
 ## CLI
+
+Try `aura demo` offline, then run `aura init` to generate a config and CI starter in a new
+repository. For GitLab.com set `signals.gitlab.project` to a full path or quoted numeric ID.
+`aura doctor` checks source access without invoking a model. To compare built-in metrics
+and recurring blockers or decisions, keep the previous weekly Markdown in the output folder.
 
 ```bash
 aura validate                 # check the config and env vars, no API or LLM calls

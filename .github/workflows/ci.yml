@@ -116,6 +116,13 @@ jobs:
           smoke/bin/aura manifesto > manifesto.md
           test -s manifesto.md
           GITHUB_TOKEN=x ANTHROPIC_API_KEY=x smoke/bin/aura validate -c aura.config.yml
+          smoke/bin/aura demo > demo.md
+          grep -q 'Harbor (fictional demo)' demo.md
+          mkdir starter
+          cd starter
+          ../smoke/bin/aura init --project Demo --source gitlab --repo team/sub/app
+          test -s .gitlab-ci.yml
+          GITLAB_TOKEN=x ANTHROPIC_API_KEY=x ../smoke/bin/aura doctor --offline
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist-${{ github.sha }}
@@ -204,6 +211,13 @@ jobs:
           smoke/node_modules/.bin/aura manifesto > manifesto.md
           test -s manifesto.md
           GITHUB_TOKEN=x ANTHROPIC_API_KEY=x smoke/node_modules/.bin/aura validate -c aura.config.yml
+          smoke/node_modules/.bin/aura demo > demo.md
+          grep -q 'Harbor (fictional demo)' demo.md
+          mkdir starter
+          cd starter
+          ../smoke/node_modules/.bin/aura init --project Demo --source gitlab --repo team/sub/app
+          test -s .gitlab-ci.yml
+          GITLAB_TOKEN=x ANTHROPIC_API_KEY=x ../smoke/node_modules/.bin/aura doctor --offline
 
   openspec:
     name: OpenSpec validate

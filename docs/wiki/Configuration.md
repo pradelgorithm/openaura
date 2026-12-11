@@ -14,6 +14,9 @@ signals:                           # at least one source
     repo: "owner/repository"       # exactly owner/name
     token_env: GITHUB_TOKEN
     default_branch: main
+  gitlab:
+    project: "group/subgroup/repository"  # or a quoted numeric project ID
+    token_env: GITLAB_TOKEN
   azuredevops:
     org_env: AZURE_DEVOPS_ORG
     project_env: AZURE_DEVOPS_PROJECT
@@ -46,8 +49,23 @@ OpenRouter takes any slug from <https://openrouter.ai/models>, so one key reache
 
 - **GitHub:** the Actions `GITHUB_TOKEN` works. A fine-grained personal token needs read-only
   **Pull requests**, **Issues** and **Contents**.
+- **GitLab.com** requires a token with `read_api` and read access to the selected project.
+  Self-managed hosts are unsupported. Use `signals.gitlab.project` for the path or ID.
 - **Azure DevOps:** an organization-scoped personal access token with read access to **Work Items**,
   **Code** and **Build** (Microsoft is retiring all-organization tokens).
+
+## Setup checks
+
+Run `aura demo` to see a fictional report offline. Run `aura init` in a new checkout to create
+a config and CI file. For automation, supply `--project` and `--source` (`github`, `gitlab`
+or `azuredevops`). Use `--repo` for the GitHub slug, GitLab path or ID, or an optional Azure repository.
+The wizard never asks for credentials. A file collision stops creation.
+
+`aura doctor --offline` checks configuration, model provider and required variable presence.
+`aura doctor` also probes read access to source endpoints with authenticated GET requests.
+A failure exits with code 1. Check the project path and token permissions for 401, 403 or 404.
+These probes do not validate model credentials, run a model or guarantee every API operation will work.
+None of these setup commands sends telemetry.
 
 ## Exit codes
 
