@@ -1,0 +1,10 @@
+# Changelog
+
+## [0.3.0](https://github.com/pradelgorithm/openaura/compare/v0.2.0...v0.3.0) (2026-12-11)
+
+
+### Features
+
+* 7-day dependency cooldown, release-gated publishing, NOTICE attribution ([#23](https://github.com/pradelgorithm/openaura/issues/23)) ([f448b86](https://github.com/pradelgorithm/openaura/commit/f448b8618d5d001f2d4558a505c6d6ca65f58bf2))
+* anonymous usage telemetry, one event per run, with an easy opt-out ([#29](https://github.com/pradelgorithm/openaura/issues/29)) ([e252273](https://github.com/pradelgorithm/openaura/commit/e252273c5a945bb057a9a502bdf646053480674b))
+* release PRs with release-please, one Python version source, generated Wiki ([#25](https://github.com/pradelgorithm/openaura/issues/25)) ([efd0ad2](https://github.com/pradelgorithm/openaura/commit/efd0ad21218c0ec5cd65bd7ce4e9c1cc9fcbfccb))
