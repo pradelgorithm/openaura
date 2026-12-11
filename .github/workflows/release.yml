@@ -35,6 +35,15 @@ jobs:
             echo "::error::release $TAG does not match PyPI $py / npm $js"
             exit 1
           fi
+      - name: A published GitHub Release exists for the tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft) || {
+            echo "::error::no GitHub Release for $TAG; publish one first"; exit 1; }
+          [ "$draft" = "false" ] || { echo "::error::release $TAG is still a draft"; exit 1; }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.13.12"

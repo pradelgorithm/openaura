@@ -6,8 +6,9 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
    `chore(main): release X.Y.Z`. It bumps the version in `python/openaura/__init__.py` and
    `typescript/package.json` together and updates `CHANGELOG.md` from the Conventional Commit titles
    (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). The Release PR workflow
-   starts CI, CodeQL and Scorecard on it, because GitHub starts no workflows for a PR opened with the
-   workflow token.
+   starts CI and CodeQL on it, because GitHub starts no workflows for a PR opened with the workflow
+   token. It also starts Scorecard, which cannot analyse a non-default branch outside a pull_request
+   event, so that job is skipped and its required check passes without an analysis.
 2. **Merge it.** release-please publishes the GitHub Release `vX.Y.Z` with the changelog as notes,
    then starts the release workflow on that tag, which:
    - checks the tag equals `v` + both package versions, and stops if not;
@@ -30,7 +31,9 @@ A release you publish by hand in the GitHub UI also starts the release workflow.
 |---|---|
 | npm `404 … you do not have permission` | the npm trusted publisher is missing or does not match `release.yml` + `npm` |
 | "release vX does not match PyPI … / npm …" | the release tag and the two package versions differ |
-| Release workflow never starts | the Release PR workflow's "Publish the release" step failed; run `gh workflow run release.yml --ref vX.Y.Z` |
+| No release or tag after merging the release PR | the release-please step of the Release PR workflow failed; fix the cause and re-run that run |
+| Release `vX.Y.Z` exists but the release workflow never started | the "Publish the release" step failed; run `gh workflow run release.yml --ref vX.Y.Z` |
+| "no GitHub Release for vX" / "still a draft" | the release workflow was dispatched on a tag without a published release |
 | Release PR has no checks | the dispatch step failed; run `gh workflow run ci.yml --ref <release branch>` (and `codeql.yml`, `scorecard.yml`) |
 
 A failed publish job can be re-run from the same run after fixing the cause; no new tag is needed.
