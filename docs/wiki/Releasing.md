@@ -17,7 +17,8 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
 
 A release you publish by hand in the GitHub UI also starts the release workflow. If a publish job
 fails, fix the cause and use **Re-run failed jobs** on that run: a new run would publish to PyPI and
-npm again, and the registry that already has the version would fail it.
+npm again, and the registry that already has the version would fail it. A re-run reuses that run's
+built files, and the PyPI step skips a file PyPI already has, so a partial upload finishes cleanly.
 
 Without the App, release-please falls back to the workflow token. GitHub starts no workflows for a PR or
 release made with that token, so the release PR gets no checks (close and reopen it to run them, since
