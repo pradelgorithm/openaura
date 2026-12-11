@@ -11,12 +11,13 @@ from pydantic_ai.models.test import TestModel
 
 from openaura.agents._core import load_agent_instructions
 from openaura.agents.deps import AuraDeps
-from openaura.agents.gatherer import build_gatherer, gather_signals_direct
+from openaura.agents.gatherer import _keep, build_gatherer, gather_signals_direct
 from openaura.agents.scorer import build_scorer, score_prompt
 from openaura.agents.summarizer import build_summarizer, summarize_prompt
 from openaura.models.brief import Brief, EvidenceLink, RiskItem
 from openaura.models.config import (
     AuraConfig,
+    AzureDevOpsConfig,
     GitHubConfig,
     SignalsConfig,
 )
@@ -136,20 +137,9 @@ async def test_summarizer_returns_brief_with_test_model():
 
 
 @pytest.mark.asyncio
-async def test_gatherer_tool_swallows_connector_failure():
-    """TestModel drives the gatherer through a deterministic tool call + finish."""
-
-    empty_bundle = SignalsBundle(
-        period_start=datetime(2026, 4, 16, tzinfo=UTC),
-        period_end=datetime(2026, 4, 23, tzinfo=UTC),
-        sets=[SignalSet(source="github", error_message="boom")],
-    )
-
-    gatherer = build_gatherer(TestModel(custom_output_args=empty_bundle.model_dump(mode="json")))
-
-    # Point the GitHub tool at an invalid env so from_config raises, which the tool
-    # wrapper converts to an error_message SignalSet — the agent must still return
-    # a valid SignalsBundle.
+async def test_gatherer_tools_keep_the_signals_and_tell_the_model_only_a_status():
+    """TestModel calls every tool; the SignalSet lands in deps, the model sees a short status."""
+    gatherer = build_gatherer(TestModel())
     async with httpx.AsyncClient() as http:
         deps = AuraDeps(
             config=_config(),
@@ -157,12 +147,46 @@ async def test_gatherer_tool_swallows_connector_failure():
             http=http,
             period_start=datetime(2026, 4, 16, tzinfo=UTC),
             period_end=datetime(2026, 4, 23, tzinfo=UTC),
-            env={},  # missing GITHUB_TOKEN
+            env={},  # missing GITHUB_TOKEN: the tool keeps an error SignalSet instead of raising
         )
         result = await gatherer.run("go", deps=deps)
 
-    assert isinstance(result.output, SignalsBundle)
-    assert len(result.output.sets) >= 1
+    assert isinstance(result.output, str)
+    assert deps.gathered["github"].error_message is not None
+    tool_returns = [
+        part.content
+        for message in result.all_messages()
+        for part in message.parts
+        if part.part_kind == "tool-return"
+    ]
+    assert any(str(r).startswith("github: failed") for r in tool_returns)
+
+
+@pytest.mark.asyncio
+async def test_direct_gather_reuses_what_the_agent_fetched_and_fetches_the_rest():
+    """Every configured source exactly once, whether or not the agent called its tool."""
+    config = AuraConfig(
+        project="demo",
+        signals=SignalsConfig(
+            github=GitHubConfig(repo="acme/app"), azuredevops=AzureDevOpsConfig()
+        ),
+    )
+    fetched = SignalSet(source="github")
+    async with httpx.AsyncClient() as http:
+        deps = AuraDeps(
+            config=config,
+            project_context="",
+            http=http,
+            period_start=datetime(2026, 4, 16, tzinfo=UTC),
+            period_end=datetime(2026, 4, 23, tzinfo=UTC),
+            env={},
+            gathered={"github": fetched},
+        )
+        bundle = await gather_signals_direct(deps)
+
+    assert [s.source for s in bundle.sets] == ["github", "azuredevops"]
+    assert bundle.sets[0] is fetched  # taken as the tool fetched it, not refetched
+    assert bundle.sets[1].error_message is not None  # fetched directly (no ADO env here)
 
 
 @pytest.mark.asyncio
@@ -210,3 +234,18 @@ async def test_scorer_prompt_includes_kpis_and_context():
     assert "cycle_time" in prompt
     assert "sprint goal: ship x" in prompt
     assert '"merged_prs"' in prompt
+
+
+def test_a_failed_repeat_call_never_replaces_a_good_set():
+    deps = AuraDeps(
+        config=_config(),
+        project_context="",
+        http=httpx.AsyncClient(),
+        period_start=datetime(2026, 4, 16, tzinfo=UTC),
+        period_end=datetime(2026, 4, 23, tzinfo=UTC),
+        env={},
+    )
+    good = SignalSet(source="github")
+    assert _keep(deps, good) == "github: fetched"
+    assert _keep(deps, SignalSet(source="github", error_message="503")) == "github: failed (503)"
+    assert deps.gathered["github"] is good

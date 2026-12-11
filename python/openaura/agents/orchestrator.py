@@ -118,18 +118,14 @@ async def run_aura(
 
 
 async def _run_gatherer(deps: AuraDeps, use_agent_gatherer: bool) -> SignalsBundle:
-    if not use_agent_gatherer:
-        return await gather_signals_direct(deps)
-    gatherer = build_gatherer(deps.config.model)
-    try:
-        result = await gatherer.run(GATHER_PROMPT, deps=deps)
-    except Exception as exc:
-        logger.warning("agent gatherer failed, falling back to direct fan-out: %s", exc)
-        return await gather_signals_direct(deps)
-    bundle = result.output
-    bundle.period_start = deps.period_start
-    bundle.period_end = deps.period_end
-    return bundle
+    if use_agent_gatherer:
+        try:
+            await build_gatherer(deps.config.model).run(GATHER_PROMPT, deps=deps)
+        except Exception as exc:
+            logger.warning(
+                "agent gatherer failed, fetching the remaining sources directly: %s", exc
+            )
+    return await gather_signals_direct(deps)
 
 
 def _read_project_context(cwd: Path) -> str:

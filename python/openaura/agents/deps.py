@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 import httpx
 
 from openaura.models.config import AuraConfig
+from openaura.models.signals import SignalSet
 
 
 @dataclass
@@ -18,3 +19,5 @@ class AuraDeps:
     period_start: datetime
     period_end: datetime
     env: dict[str, str]
+    # SignalSets the gather agent's tool calls fetched, by source (never re-typed by the model).
+    gathered: dict[str, SignalSet] = field(default_factory=dict)
