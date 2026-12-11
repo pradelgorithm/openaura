@@ -120,6 +120,9 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
 
 ## Security automation
 
+The Socket GitHub App supplies a dependency inventory and PR alert checks.
+See the [dependency review and verification guide](docs/wiki/Security-and-Supply-Chain.md).
+
 This repository keeps security automation under `.github/`:
 
 - `.github/workflows/codeql.yml` runs CodeQL on pushes to `main`, pull requests to

@@ -18,6 +18,19 @@ down. Report vulnerabilities privately, as described in
   overridden in `pnpm-workspace.yaml`.
 - **Exact pins** for the AI frameworks and the npm runtime dependencies.
 
+## Reviewing dependency changes
+
+Socket reviews dependency changes through its GitHub App. Check **Socket Security: Project
+Report** for the inventory and **Socket Security: Pull Request Alerts** for changes relative
+to the base branch. Confirm that the scan lists `python/uv.lock`, `pnpm-lock.yaml` and
+`typescript/compat/package-lock.json`. A successful report means the scan completed.
+Review its findings separately from the lockfile audits.
+
+For a new alert, identify the affected manifest, direct dependency and resolved version.
+Check the upstream advisory and whether the relevant behavior is used. Document the resolution
+or evidence of non-applicability in the PR. Keep sensitive findings in the private reporting
+channel. An update still has to meet the seven-day rule and pass both relevant package checks.
+
 ## CI and releases
 
 - Every third-party action is pinned to a full commit SHA; checkouts never persist the token; workflow
@@ -50,6 +63,12 @@ The [GitHub CLI verifier](https://cli.github.com/manual/gh_attestation_verify) c
 signature against trusted roots and the artifact digest. Keyless signing uses a short-lived
 certificate with the signing identity and public key. There is no long-lived maintainer signing
 key to copy from a release page. A signature on a commit does not sign a lightweight tag.
+
+For the source, open the release tag's commit on GitHub and check its **Verified** signature
+and the full SHA against the source revision in the verified provenance. For example,
+[v0.3.1](https://github.com/pradelgorithm/openaura/releases/tag/v0.3.1) points to
+[84f5a63](https://github.com/pradelgorithm/openaura/commit/84f5a63837fc1563404e72ace35d44a2b72de9cb).
+Use the verified revision when checking out source.
 
 For npm, run `npm audit signatures` in a project with the exact version installed. Check the
 [package provenance](https://www.npmjs.com/package/openaura) for the expected repository,

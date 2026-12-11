@@ -30,6 +30,21 @@ uv sync            # creates .venv with the locked runtime + dev dependencies
 The Python package lives in `python/` and needs [uv](https://docs.astral.sh/uv/). Root-level
 tooling (OpenSpec) uses pnpm: `pnpm install` at the repo root.
 
+## Style and regression tests
+
+Follow the [Python Ruff rules](python/pyproject.toml) and [TypeScript Biome rules](typescript/biome.json).
+Use their formatters. Explain any necessary exception at the affected line. Both packages use
+strict type checking.
+
+Every major feature must include automated tests in the same change. Each bug fix should add
+a regression test that fails on the previous behavior and passes on the fix. For a shared change,
+include cases that both implementations exercise. If a test is impractical, explain why and
+describe a repeatable verification step in the PR.
+
+When changing behavior or security controls, update the relevant user guide and review
+[the security assumptions](docs/wiki/Security-Assurance.md). Report stale documentation through
+[GitHub Issues](https://github.com/pradelgorithm/openaura/issues/new/choose).
+
 ## Running the checks
 
 Before opening a PR, run from `python/`:

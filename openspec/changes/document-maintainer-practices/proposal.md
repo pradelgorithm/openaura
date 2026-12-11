@@ -8,7 +8,7 @@ Users need a way to check a release and understand how the CLI handles untrusted
 ## What Changes
 
 - Link the current OpenSSF badge, governance, recovery procedure and year-ahead roadmap.
-- Document reporter credit, trust boundaries, release verification and test expectations.
+- Document reporter credit, trust boundaries, release verification, dependency review and test expectations.
 
 ## Capabilities
 
@@ -23,6 +23,6 @@ README, contribution and security policies, project governance, roadmap and wiki
 
 - Follows: harden-supply-chain-gates
 - Supersedes: -
-- PRs: -
+- PRs: #35
 - Source: -
 - Status: open
