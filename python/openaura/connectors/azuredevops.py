@@ -216,6 +216,7 @@ class AzureDevOpsConnector(Connector):
                             title=pr.get("title", ""),
                             author=((pr.get("createdBy") or {}).get("displayName", "unknown")),
                             merged_at=closed_dt,
+                            created_at=pr.get("creationDate"),
                             url=_pr_url(self.org, self.project, repo_id, pr["pullRequestId"]),
                             labels=[lbl.get("name", "") for lbl in pr.get("labels", [])],
                             source="azuredevops",

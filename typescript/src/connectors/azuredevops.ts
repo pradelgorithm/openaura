@@ -182,6 +182,7 @@ export class AzureDevOpsConnector {
             title: pr.title ?? "",
             author: pr.createdBy?.displayName ?? "unknown",
             merged_at: pr.closedDate,
+            created_at: pr.creationDate ?? null,
             url: href(
               `https://dev.azure.com/${this.org}/${this.project}/_git/${repo}/pullrequest/${pr.pullRequestId}`,
             ),

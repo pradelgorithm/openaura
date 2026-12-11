@@ -97,6 +97,7 @@ class GitHubConnector(Connector):
                     title=pr["title"],
                     author=(pr.get("user") or {}).get("login", "unknown"),
                     merged_at=merged_dt,
+                    created_at=pr.get("created_at"),
                     url=pr["html_url"],
                     labels=[lbl["name"] for lbl in pr.get("labels", [])],
                     source="github",

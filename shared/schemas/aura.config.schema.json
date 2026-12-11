@@ -64,6 +64,25 @@
       "title": "GitHubConfig",
       "type": "object"
     },
+    "GitLabConfig": {
+      "properties": {
+        "project": {
+          "pattern": "^(?:[1-9][0-9]*|[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+)$",
+          "title": "Project",
+          "type": "string"
+        },
+        "token_env": {
+          "default": "GITLAB_TOKEN",
+          "title": "Token Env",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "title": "GitLabConfig",
+      "type": "object"
+    },
     "OutputConfig": {
       "description": "v0.1 output: a markdown brief committed to the repo under ``folder``.",
       "properties": {
@@ -93,6 +112,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/GitHubConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gitlab": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitLabConfig"
             },
             {
               "type": "null"

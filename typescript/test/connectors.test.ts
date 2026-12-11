@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AzureDevOpsConnector } from "../src/connectors/azuredevops.js";
 import { ConnectorError, httpRequest, redact, requireHttps } from "../src/connectors/base.js";
 import { GitHubConnector } from "../src/connectors/github.js";
-import { AzureDevOpsConfig, GitHubConfig } from "../src/models.js";
+import { GitLabConnector } from "../src/connectors/gitlab.js";
+import { AzureDevOpsConfig, GitHubConfig, GitLabConfig } from "../src/models.js";
 import { SHARED_DIR } from "../src/shared.js";
 import { type Route, serveFixtures } from "./helpers.js";
 
@@ -41,9 +42,11 @@ describe("connector cases", () => {
     };
     const fetchMock = serveFixtures(c.base_url, c.routes);
     const connector =
-      c.source === "github"
-        ? new GitHubConnector(GitHubConfig.parse(c.config), "test")
-        : new AzureDevOpsConnector(AzureDevOpsConfig.parse(c.config), c.org, c.project, "test");
+      c.source === "gitlab"
+        ? new GitLabConnector(GitLabConfig.parse(c.config), "test")
+        : c.source === "github"
+          ? new GitHubConnector(GitHubConfig.parse(c.config), "test")
+          : new AzureDevOpsConnector(AzureDevOpsConfig.parse(c.config), c.org, c.project, "test");
     const signals = await connector.fetch(new Date(c.since));
     expect(normalize(signals)).toEqual(normalize(read("expected.json")));
     expect(fetchMock).toHaveBeenCalled();
@@ -129,4 +132,37 @@ describe("degradation", () => {
     expect(signals.completed_work_items).toHaveLength(2);
     expect(signals.pipeline_runs).toEqual([]);
   });
+});
+
+it("keeps GitLab pagination on the project and flags missing sections", async () => {
+  const pages: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      expect(url.host).toBe("gitlab.com");
+      expect(new Headers(init.headers).get("PRIVATE-TOKEN")).toBe("test");
+      if (url.pathname.endsWith("/merge_requests")) {
+        pages.push(url.searchParams.get("page") ?? "");
+        if (pages.length === 1)
+          return Response.json([], { headers: { link: '<https://example.invalid/>; rel="next"' } });
+        return Response.json([
+          {
+            title: "Merged",
+            merged_at: "2026-01-02T00:00:00Z",
+            web_url: "https://gitlab.com/a/b/-/merge_requests/4",
+          },
+        ]);
+      }
+      if (url.pathname.endsWith("/pipelines")) return new Response("private", { status: 403 });
+      return Response.json([]);
+    }),
+  );
+  const data = await new GitLabConnector(
+    GitLabConfig.parse({ project: "123" }),
+    "test",
+  ).fetchSafely(new Date("2026-01-01"));
+  expect(data.warnings).toEqual(["pipelines: unavailable"]);
+  expect(pages).toEqual(["1", "2"]);
+  expect(data.merged_prs).toHaveLength(1);
+  expect(data.error_message).toBeNull();
 });

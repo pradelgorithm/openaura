@@ -77,6 +77,7 @@ export class GitHubConnector {
         title: pr.title,
         author: pr.user?.login ?? "unknown",
         merged_at: pr.merged_at,
+        created_at: pr.created_at ?? null,
         url: href(pr.html_url),
         labels: (pr.labels ?? []).map((l: Json) => l.name),
         source: this.source,

@@ -46,6 +46,7 @@ export function requiredEnvVars(config: AuraConfig): string[] {
   const names: string[] = [];
   const modelKey = modelApiKeyEnvVar(config.model);
   if (modelKey) names.push(modelKey);
+  if (config.signals.gitlab) names.push(config.signals.gitlab.token_env);
   if (config.signals.github) names.push(config.signals.github.token_env);
   const ado = config.signals.azuredevops;
   if (ado) names.push(ado.org_env, ado.project_env, ado.token_env);

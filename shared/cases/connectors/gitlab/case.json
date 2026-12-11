@@ -1,0 +1,74 @@
+{
+  "source": "gitlab",
+  "since": "2026-04-16T00:00:00Z",
+  "base_url": "https://gitlab.com/api/v4/projects/team/sub/app",
+  "encoded_base_url": "https://gitlab.com/api/v4/projects/team%2Fsub%2Fapp",
+  "config": {
+    "project": "team/sub/app"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/merge_requests",
+      "query": {
+        "state": "merged"
+      },
+      "fixtures": [
+        "gitlab/mrs"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/issues",
+      "query": {
+        "state": "closed"
+      },
+      "fixtures": [
+        "gitlab/closed"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/issues",
+      "query": {
+        "state": "opened",
+        "labels": "blocker"
+      },
+      "fixtures": [
+        "gitlab/open"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/repository/commits",
+      "query": {},
+      "fixtures": [
+        "gitlab/commits"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/releases",
+      "query": {},
+      "fixtures": [
+        "gitlab/releases"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/pipelines",
+      "query": {},
+      "fixtures": [
+        "gitlab/pipelines"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/pipelines/12",
+      "query": {},
+      "fixtures": [
+        "gitlab/pipeline"
+      ]
+    }
+  ]
+}

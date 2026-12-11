@@ -50,6 +50,8 @@ def _required_env_vars(config: AuraConfig) -> list[str]:
     model_key = model_api_key_env_var(config.model)
     if model_key is not None:
         names.append(model_key)
+    if config.signals.gitlab is not None:
+        names.append(config.signals.gitlab.token_env)
     if config.signals.github is not None:
         names.append(config.signals.github.token_env)
     if config.signals.azuredevops is not None:

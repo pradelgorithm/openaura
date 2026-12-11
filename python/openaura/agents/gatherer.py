@@ -12,6 +12,7 @@ from openaura.agents.deps import AuraDeps
 from openaura.connectors.azuredevops import AzureDevOpsConnector
 from openaura.connectors.base import ConnectorError
 from openaura.connectors.github import GitHubConnector
+from openaura.connectors.gitlab import GitLabConnector
 from openaura.models.signals import SignalsBundle, SignalSet
 
 GATHER_PROMPT = render_prompt("gather")
@@ -45,6 +46,13 @@ def build_gatherer(model: str | Model) -> Agent[AuraDeps, str]:
             return "azuredevops: not configured"
         return _keep(ctx.deps, await _safe_ado(ctx.deps))
 
+    @agent.tool
+    async def fetch_gitlab(ctx: RunContext[AuraDeps]) -> str:
+        """Fetch merge requests, issues, commits, releases and pipelines from GitLab."""
+        if ctx.deps.config.signals.gitlab is None:
+            return "gitlab: not configured"
+        return _keep(ctx.deps, await _safe_gitlab(ctx.deps))
+
     return agent
 
 
@@ -60,7 +68,7 @@ def _keep(deps: AuraDeps, signal_set: SignalSet) -> str:
 
 async def gather_signals_direct(deps: AuraDeps) -> SignalsBundle:
     """Every configured source exactly once: the set the agent already fetched, else fetched now."""
-    fetchers = {"github": _safe_github, "azuredevops": _safe_ado}
+    fetchers = {"gitlab": _safe_gitlab, "github": _safe_github, "azuredevops": _safe_ado}
     sources = [s for s in fetchers if getattr(deps.config.signals, s) is not None]
 
     async def one(source: str) -> SignalSet:
@@ -92,3 +100,12 @@ async def _safe_ado(deps: AuraDeps) -> SignalSet:
         )
     except ConnectorError as exc:
         return SignalSet(source="azuredevops", error_message=str(exc))
+
+
+async def _safe_gitlab(deps: AuraDeps) -> SignalSet:
+    cfg = deps.config.signals.gitlab
+    assert cfg is not None
+    token = deps.env.get(cfg.token_env)
+    if not token:
+        return SignalSet(source="gitlab", error_message="missing GitLab token")
+    return await GitLabConnector(deps.http, cfg, token).fetch_safely(deps.period_start)
