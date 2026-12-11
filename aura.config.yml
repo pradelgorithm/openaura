@@ -1,0 +1,11 @@
+project: Open AURA
+trigger: weekly
+schedule: "Friday 17:17 UTC"
+model: openrouter:anthropic/claude-sonnet-5.5
+signals:
+  github:
+    repo: pradelgorithm/openaura
+    default_branch: main
+kpis:
+  - throughput
+telemetry: false
