@@ -76,7 +76,11 @@ jobs:
           python-version: "3.12"
       - name: Audit the locked dependencies (runtime + dev)
         run: |
-          uv export --locked --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          set -o pipefail   # a failed export must fail the step, not hand pip-audit a short list
+          # Drop environment markers: pip-audit skips a requirement whose marker is false on this runner
+          # (colorama is Windows-only), and every locked package must be audited.
+          uv export --locked --no-emit-project --format requirements-txt \
+            | sed -E 's/ ; [^\\]*(\\?)$/ \1/' > "$RUNNER_TEMP/requirements.txt"
           uv run --locked pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
 
   python-package:
@@ -158,12 +162,12 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install TypeScript ${{ matrix.typescript }} beside the project
-        run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/ts" "typescript@${{ matrix.typescript }}"
+      - name: Install the older TypeScript releases from their lockfile
+        run: npm ci --no-audit --no-fund --ignore-scripts --prefix typescript/compat
       - name: Type-check and build with it
         working-directory: typescript
         run: |
-          tsc="$RUNNER_TEMP/ts/node_modules/typescript/bin/tsc"
+          tsc="compat/node_modules/typescript-${{ matrix.typescript }}/bin/tsc"
           node "$tsc" --version
           node "$tsc" --noEmit -p tsconfig.json
           node "$tsc" -p tsconfig.build.json --outDir "$RUNNER_TEMP/dist"
@@ -181,6 +185,8 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: No known vulnerabilities in the npm lockfile
+        run: pnpm audit
       - name: PyPI and npm versions match
         run: |
           py=$(sed -nE 's/^__version__ = "([^"]+)".*/\1/p' python/openaura/__init__.py)

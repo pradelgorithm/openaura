@@ -7,13 +7,15 @@ Merging an ordinary PR to `main` never publishes anything. **Merging the release
    `typescript/package.json` together and updates `CHANGELOG.md` from the Conventional Commit titles
    (`fix:` → patch, `feat:` → minor, `feat!:` → minor while we are below 1.0). The workflow acts as
    the **release GitHub App**, so the PR's checks run like on any other PR.
-2. **Merge it.** release-please publishes the GitHub Release `vX.Y.Z` with the changelog as notes,
+2. **Merge it** once it is approved: CodeRabbit approves it when its review finds nothing blocking, or
+   approve it yourself (release-please authored it). release-please then publishes the GitHub Release `vX.Y.Z` with the changelog as notes,
    and that release starts the release workflow, which:
    - checks the tag equals `v` + both package versions, and stops if not;
    - builds the sdist and wheel (with build provenance);
    - publishes to PyPI and npm with Trusted Publishing (no stored tokens; npm gets provenance), from
      the `pypi` and `npm` environments, which accept `v*` tags only;
-   - attaches the Sigstore-signed Python distributions to the release.
+   - attaches the Sigstore-signed Python distributions and their build provenance
+     (`open_aura-X.Y.Z.intoto.jsonl`) to the release.
 
 A release you publish by hand in the GitHub UI also starts the release workflow. If a publish job
 fails, fix the cause and use **Re-run failed jobs** on that run: a new run would publish to PyPI and
@@ -45,6 +47,7 @@ workflow itself after the merge.
 | No release or tag after merging the release PR | the release-please step of the Release PR workflow failed; fix the cause and re-run that run |
 | Release `vX.Y.Z` exists but the release workflow never started | without the App, the fallback dispatch failed; run `gh workflow run release.yml --ref vX.Y.Z` |
 | "no GitHub Release for vX" / "still a draft" | the release workflow was dispatched on a tag without a published release |
+| Release PR says "approval required" after you updated its branch | the last push needs someone else's approval: wait for CodeRabbit's |
 | Release PR has no checks | the release App is not configured: set it up, then close and reopen the PR (setting it up alone starts nothing) |
 
 A failed publish job can be re-run from the same run after fixing the cause; no new tag is needed.

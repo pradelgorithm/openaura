@@ -98,7 +98,11 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
   `pypi` and `npm` environments, which accept `v*` tags only.
 - PyPI and npm publish via Trusted Publishing (OIDC, no stored tokens); PyPI artifacts carry
   SLSA build provenance and PEP 740 attestations, npm packages carry npm provenance, and the
-  Python distributions are signed with Sigstore on the GitHub Release.
+  Python distributions are signed with Sigstore on the GitHub Release, next to their SLSA build
+  provenance (`*.intoto.jsonl`).
+- Every PR to `main` needs an approving review (CodeRabbit's, once its blocking findings are
+  resolved), resolved threads and passing checks; commits on `main` are signed.
+- pip-audit and `pnpm audit` fail CI on any known vulnerability in either lockfile.
 
 ## Security automation
 
@@ -113,7 +117,7 @@ This repository keeps security automation under `.github/`:
 - `.github/workflows/release.yml` runs when the release PR is merged (or a GitHub Release is
   published): it checks the tag matches both package versions, builds, and publishes to PyPI and npm via
   Trusted Publishing, generates build provenance attestations, and attaches Sigstore-signed
-  distributions to the release.
+  distributions and the provenance to the release.
 - `.github/release.yml` configures GitHub's automatically generated release notes.
 - `.github/dependabot.yml` proposes dependency and GitHub Actions updates.
 
