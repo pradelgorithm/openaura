@@ -4,21 +4,15 @@
 
 OpenAURA is pre-1.0. Only the latest minor release receives security patches.
 
-| Version | Supported |
-|---------|-----------|
-| 0.2.x   | ✅        |
-| older   | ❌        |
+Check the [latest release](https://github.com/pradelgorithm/openaura/releases/latest) for the current
+minor series. For example, when the latest release is 0.3.1, the supported series is 0.3.x.
+Upgrade older installations with `pip install --upgrade open-aura` or `npm install -g openaura@latest`.
+Read the [changelog](CHANGELOG.md) for changes before updating CI.
 
 ## Reporting a vulnerability
 
-**Do not open a public GitHub issue for security problems.** Instead, use:
-
-**GitHub Security Advisory** (preferred, and currently the only channel):
-[Report a vulnerability](https://github.com/pradelgorithm/openaura/security/advisories/new)
-
-A dedicated disclosure email will be published here once the `openaura.org` domain is
-live. Until then, please use the Security Advisory link above — it's private by
-default and gives both parties an audit trail.
+[Report a vulnerability privately](https://github.com/pradelgorithm/openaura/security/advisories/new)
+through GitHub Security Advisories. Keep security reports out of public issues.
 
 Please include:
 
@@ -39,12 +33,30 @@ Please include:
 We publish a [GitHub Security Advisory](https://github.com/pradelgorithm/openaura/security/advisories)
 once a fix ships, crediting the reporter unless anonymity is requested.
 
+## Reporter credit and disclosure checklist
+
+The maintainer tracks each report in its **private** advisory. Keep the reporter's details and
+reproduction steps there until coordinated disclosure. Use this checklist before closing a report.
+
+- [ ] Record the receipt date, acknowledgment date, affected versions, severity, owner and target fix date.
+- [ ] Ask each reporter privately how they want to be credited or whether they prefer anonymity.
+      Record their choice and the exact approved attribution. If consent is unclear, follow up
+      privately and keep the identity confidential.
+- [ ] Link the fix, regression test, affected and fixed versions, and any assigned CVE or GHSA.
+      Document the reason if the report is a duplicate or does not affect the project.
+- [ ] At disclosure, credit every consenting reporter in the advisory and link it in the release
+      notes. Check the published page for correct attribution and the absence of private details.
+- [ ] Record the public URL and verification date privately. Correct omissions promptly and
+      recheck resolved reports from the past year before renewing a badge assessment.
+
+For upstream-only alerts, record the upstream advisory and dependency update in the change.
+Keep any separate report of an Open AURA vulnerability in the private process above.
+
 ## Scope
 
 **In scope**
 
-- Code in this repository (the `openaura` Python package in `python/`, the shared prompts and
-  templates in `shared/`, and shipped CI templates).
+- Both CLI implementations (`python/` and `typescript/`), the contract in `shared/` and the shipped CI templates.
 - Default configurations and documented use patterns.
 - Supply-chain concerns (tampering with releases, build provenance).
 
@@ -59,12 +71,14 @@ once a fix ships, crediting the reporter unless anonymity is requested.
 OpenAURA runs in CI and reads signals from external APIs. It:
 
 - Accepts secrets only from environment variables (never from config files).
-- Never logs secret values; tokens are redacted in error messages.
-- Refuses to send SMTP credentials over plaintext unless `AURA_ALLOW_INSECURE_SMTP=1`.
+- Redacts recognized token formats from connector errors. Keep secrets out of project context and free text.
 - Requires `https://` base URLs on all connector calls.
 
 If you find a path where a secret leaks to logs, output briefs, or any third party,
 that is **always in scope** and qualifies for a security advisory regardless of severity.
+
+See the [threat model and security assurance](docs/wiki/Security-Assurance.md) for trust boundaries,
+controls, tests and limitations.
 
 ## Agentic development security expectations
 
