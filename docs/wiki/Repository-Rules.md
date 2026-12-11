@@ -2,10 +2,15 @@
 
 ## `main`
 
-`main` is protected by a repository ruleset that applies to everyone, including admins:
+`main` is protected by a repository ruleset that applies to everyone, including admins (no bypass):
 
-- changes arrive only through a pull request (no direct pushes; no approval count required for the
-  solo maintainer, but every review thread must be resolved);
+- changes arrive only through a pull request (no direct pushes);
+- one approving review from someone other than whoever pushed last, and a new push dismisses earlier
+  approvals. CodeRabbit requests changes on blocking findings and approves once every required thread
+  is resolved (`auto_approvals` in `.coderabbit.yaml`; an author cannot `@coderabbitai approve` their
+  own PR). The maintainer can approve release-please and Dependabot PRs;
+- every review thread must be resolved;
+- every commit on `main` is signed (GitHub signs the squash merges);
 - merges are **squash only**, so every PR is one commit on `main`, titled with the PR title;
 - linear history; no force pushes; the branch cannot be deleted;
 - the branch must be up to date and these checks must pass: Python 3.12–3.15, pip-audit, the Python

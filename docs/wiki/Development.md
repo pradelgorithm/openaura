@@ -15,6 +15,7 @@ cd python && uv sync         # Python package; needs uv 0.11.8 or newer
 | Python lint / format / types / security | `uv run ruff check .` · `uv run ruff format --check .` · `uv run mypy openaura` · `uv run bandit -r openaura -ll` |
 | Python tests + coverage | `uv run pytest --cov=openaura --cov-fail-under=80` |
 | Python dependency audit | `uv export --no-emit-project -o /tmp/req.txt && uv run pip-audit --disable-pip --require-hashes -r /tmp/req.txt` |
+| npm dependency audit (repo root) | `pnpm audit` |
 | TypeScript lint, format, types | `pnpm run check` (Biome + `tsc`) |
 | TypeScript tests + coverage | `pnpm exec vitest run --coverage` |
 | Specs (repo root) | `pnpm openspec validate --all --strict` |

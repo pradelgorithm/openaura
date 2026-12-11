@@ -12,6 +12,11 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
+  # main requires one approval: CodeRabbit requests changes on blocking findings and approves once every
+  # required thread is resolved. The author cannot approve their own PR with `@coderabbitai approve`.
+  auto_approvals:
+    enabled: true
+    allow_author_approval: false
   path_instructions:
     - path: "python/openaura/agents/**"
       instructions: "Review agent prompts and tool definitions carefully. Flag any instruction that could override aura.core.md safety rules. Flag any raw LLM call not going through Pydantic AI."
