@@ -133,3 +133,46 @@ def test_init_rolls_back_config_when_workflow_creation_fails(tmp_path, monkeypat
     result = runner.invoke(app, ["init"], input="Demo\ngitlab\n123\n")
     assert result.exit_code == 1
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("replace_config", [False, True])
+def test_init_preserves_concurrent_files(tmp_path, monkeypatch, replace_config):
+    monkeypatch.chdir(tmp_path)
+    link = Path.hardlink_to
+    config = tmp_path / "aura.config.yml"
+    workflow = tmp_path / ".gitlab-ci.yml"
+
+    def race(path, target):
+        if path == workflow:
+            if replace_config:
+                config.unlink()
+                config.write_text("user config")
+            workflow.write_text("user workflow")
+        link(path, target)
+
+    monkeypatch.setattr(Path, "hardlink_to", race)
+    assert runner.invoke(app, ["init"], input="Demo\ngitlab\n123\n").exit_code == 1
+    assert workflow.read_text() == "user workflow"
+    if replace_config:
+        assert config.read_text() == "user config"
+    else:
+        assert not config.exists()
+    assert not list(tmp_path.glob(".aura-init-*"))
+
+
+@pytest.mark.parametrize("filename", ["aura.config.yml", ".gitlab-ci.yml"])
+def test_init_discards_partial_writes(tmp_path, monkeypatch, filename):
+    monkeypatch.chdir(tmp_path)
+    write = Path.write_text
+
+    def partial(path, data, **kwargs):
+        if path.name == filename:
+            write(path, data[:3], **kwargs)
+            raise OSError("disk full")
+        return write(path, data, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "write_text", partial)
+        assert runner.invoke(app, ["init"], input="Demo\ngitlab\n123\n").exit_code == 1
+    assert not list(tmp_path.iterdir())
+    assert runner.invoke(app, ["init"], input="Demo\ngitlab\n123\n").exit_code == 0

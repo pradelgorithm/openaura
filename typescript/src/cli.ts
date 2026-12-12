@@ -215,7 +215,8 @@ async function runCommand(
     return 0;
   }
   try {
-    out(`wrote brief → ${writeBrief(brief, cwd, cfg.output.folder)}\n`);
+    const path = writeBrief(brief, cwd, cfg.output.folder, trigger === "on-merge");
+    out(`wrote brief → ${path}\n`);
     return 0;
   } catch (e) {
     err(`delivery failed: ${(e as Error).message}`);

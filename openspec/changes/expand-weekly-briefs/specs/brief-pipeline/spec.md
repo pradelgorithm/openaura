@@ -25,3 +25,11 @@ Weekly reports SHALL compare numeric measures and identify repeated blocker URLs
 #### Scenario: Partial Azure results
 - **WHEN** a capped or failed Azure query leaves a section incomplete
 - **THEN** retain successful records, warn and omit the affected measurements from history
+
+#### Scenario: Same-day on-merge run
+- **WHEN** an on-merge run follows a weekly run for the same project and UTC date
+- **THEN** it writes a separate report and the weekly snapshot remains available
+
+#### Scenario: Failed report replacement
+- **WHEN** the writer cannot complete a replacement report
+- **THEN** the previous report remains intact

@@ -74,8 +74,9 @@ non-regular files, reports over 2 MB, missing or malformed markers and changed p
 fall back to a baseline. Only numeric comparisons reach the summarizer. Repeated blocker
 URLs and matching decision text (trimmed and lowercased) add findings using current text.
 A reworded decision may be missed. Absence does not prove resolution. On-merge reports
-skip this comparison. Use separate output folders for same-day weekly and on-merge jobs
-if you need to preserve both reports.
+skip this comparison. Weekly runs keep `YYYY-MM-DD-<project>-brief.md`. On-merge runs
+write `YYYY-MM-DD-<project>.on-merge-brief.md` so they cannot replace the weekly snapshot.
+Both writers finish the new report in the output folder before atomically replacing the old one.
 
 ## One contract, two languages
 

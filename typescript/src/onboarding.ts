@@ -1,4 +1,12 @@
-import { lstatSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Env } from "./agents.js";
@@ -63,12 +71,24 @@ export async function initialize(cwd: string, opts: Options) {
     )
       throw new Error("Existing file or link");
     mkdirSync(dirname(workflow), { recursive: true });
-    writeFileSync(config, text, { flag: "wx" });
+    const staging = mkdtempSync(join(cwd, ".aura-init-"));
     try {
-      writeFileSync(workflow, template, { flag: "wx" });
-    } catch (e) {
-      unlinkSync(config);
-      throw e;
+      const pending = join(staging, "config");
+      const starter = join(staging, "workflow");
+      writeFileSync(pending, text, { flag: "wx" });
+      writeFileSync(starter, template, { flag: "wx" });
+      // Hard links publish complete files without replacing a concurrent creator's work.
+      linkSync(pending, config);
+      try {
+        linkSync(starter, workflow);
+      } catch (e) {
+        const original = lstatSync(pending, { bigint: true });
+        const current = lstatSync(config, { bigint: true, throwIfNoEntry: false });
+        if (current?.ino === original.ino && current.dev === original.dev) unlinkSync(config);
+        throw e;
+      }
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
     }
     return filename;
   } finally {

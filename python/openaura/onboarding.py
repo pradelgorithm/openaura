@@ -2,8 +2,10 @@
 
 import base64
 import json
+import os
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 import httpx
@@ -42,14 +44,19 @@ def initialize(cwd: Path, project: str, source: str, repo: str) -> str:
         content.replace("\x85", r"\u0085").replace("\u2028", r"\u2028").replace("\u2029", r"\u2029")
     )
     workflow.parent.mkdir(parents=True, exist_ok=True)
-    with config.open("x", encoding="utf-8") as stream:
-        stream.write(content)
-    try:
-        with workflow.open("x", encoding="utf-8") as stream:
-            stream.write(template)
-    except OSError:
-        config.unlink()
-        raise
+    # Publish only complete files. Linking fails if a destination appeared during staging.
+    with TemporaryDirectory(dir=cwd, prefix=".aura-init-") as staging:
+        pending = Path(staging) / config.name
+        starter = Path(staging) / workflow.name
+        pending.write_text(content, encoding="utf-8")
+        starter.write_text(template, encoding="utf-8")
+        config.hardlink_to(pending)
+        try:
+            workflow.hardlink_to(starter)
+        except (OSError, KeyboardInterrupt):
+            if os.path.samestat(config.lstat(), pending.stat()):
+                config.unlink()
+            raise
     return WORKFLOWS[source]
 
 

@@ -61,6 +61,12 @@ a config and CI file. For automation, supply `--project` and `--source` (`github
 or `azuredevops`). Use `--repo` for the GitHub slug, GitLab path or ID, or an optional Azure repository.
 The wizard never asks for credentials. A file collision stops creation.
 
+Init writes both files in a private staging directory, then installs each with a hard link.
+Use a checkout that supports hard links on one filesystem. If installing the workflow fails,
+init rolls back its configuration. A forced stop between the two links can leave just the
+complete configuration. Inspect both paths before retrying. If the workflow is missing,
+move the generated config aside, repeat the same command and compare the saved config.
+
 `aura doctor --offline` checks configuration, model provider and required variable presence.
 `aura doctor` also probes read access to source endpoints with authenticated GET requests.
 A failure exits with code 1. Check the project path and token permissions for 401, 403 or 404.

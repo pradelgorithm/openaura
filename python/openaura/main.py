@@ -120,7 +120,9 @@ def run(
             raise typer.Exit(0)
 
         try:
-            path = md_out.write(brief, Path.cwd(), folder=cfg.output.folder)
+            path = md_out.write(
+                brief, Path.cwd(), folder=cfg.output.folder, on_merge=active_trigger == "on-merge"
+            )
             typer.secho(f"wrote brief → {path}", fg=typer.colors.GREEN)
         except Exception as exc:
             typer.secho(f"delivery failed: {exc}", fg=typer.colors.RED, err=True)

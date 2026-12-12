@@ -160,7 +160,7 @@ Review the evidence and any connector warnings before sharing the file.
 | --- | --- |
 | `aura doctor` | Check config, environment and source access without a model call. Add `--offline` to skip network requests. |
 | `aura run --dry-run` | Preview the brief as JSON without writing a file. This still calls the model and may incur charges. |
-| `aura run --trigger on-merge` | Report from the date of the latest brief in the output folder, or the last 24 hours if none exists. |
+| `aura run --trigger on-merge` | Report from the date of the latest brief, or the last 24 hours if none exists. Writes a separate `*.on-merge-brief.md` file. |
 | `aura manifesto` | Read the principles behind the brief. |
 
 ## Run in CI

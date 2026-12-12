@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Liquid } from "liquidjs";
 import type { Brief } from "./models.js";
@@ -27,10 +27,23 @@ export function briefFilename(brief: Pick<Brief, "project" | "period_end">): str
   return `${brief.period_end}-${slug}-brief.md`;
 }
 
-export function writeBrief(brief: Brief, cwd: string, folder = "aura-docs"): string {
+export function writeBrief(
+  brief: Brief,
+  cwd: string,
+  folder = "aura-docs",
+  onMerge = false,
+): string {
   const dir = join(cwd, folder);
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, briefFilename(brief));
-  writeFileSync(path, renderBrief(brief), "utf8");
+  const name = briefFilename(brief);
+  const path = join(dir, onMerge ? name.replace(/-brief\.md$/, ".on-merge-brief.md") : name);
+  const staging = mkdtempSync(join(dir, ".aura-"));
+  try {
+    const pending = join(staging, "report");
+    writeFileSync(pending, renderBrief(brief), { flag: "wx", mode: 0o600 });
+    renameSync(pending, path);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
   return path;
 }

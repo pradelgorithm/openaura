@@ -71,5 +71,6 @@ open a pull request instead (for example with `gh pr create`, which needs `pull-
 
 Run `aura run --trigger on-merge` (or set `AURA_TRIGGER=on-merge`) from a workflow on pushes to your
 main branch. The window starts on the date of the newest brief already in the output folder, so
-consecutive runs overlap by at most a day. Two runs on the same day write the same file: the later brief
-replaces the earlier one in the tree (the earlier one stays in git history).
+consecutive runs overlap by at most a day. On-merge runs write
+`YYYY-MM-DD-<project>.on-merge-brief.md`. A same-day rerun replaces the previous on-merge
+report and preserves the weekly report. Update any artifact filters that use exact filenames.
