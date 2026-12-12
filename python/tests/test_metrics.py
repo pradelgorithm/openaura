@@ -172,3 +172,57 @@ def test_same_day_weekly_delivery(tmp_path):
         deliver(values)
     assert path.is_symlink()
     assert '"bug_count": 0' in original.read_text()
+
+
+def test_history_requires_safe_local_files(tmp_path, monkeypatch):
+    cfg = AuraConfig.model_validate({"project": "Demo", "signals": {"gitlab": {"project": "123"}}})
+    scope = scope_id(cfg, {})
+    later = date(2026, 4, 24)
+    external = tmp_path / "external"
+    external.mkdir()
+    folder = tmp_path / cfg.output.folder
+    folder.symlink_to(external, target_is_directory=True)
+    assert previous_week(tmp_path, cfg, later, scope) is None
+    brief = Brief.model_validate_json(shared_text("templates/demo.json"))
+    brief._weekly_snapshot = "unused"
+    with pytest.raises(ValueError, match="symbolic links"):
+        write(brief, tmp_path)
+    assert not list(external.iterdir())
+    folder.unlink()
+    folder.mkdir()
+    path = folder / "2026-04-17-demo-brief.md"
+    path.write_text("Old brief without a marker")
+    assert previous_week(tmp_path, cfg, later, scope) is None
+    with monkeypatch.context() as patch:
+        patch.delattr(os, "O_NOFOLLOW", raising=False)
+        assert previous_week(tmp_path, cfg, later, scope) is None
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="safe history opens unavailable")
+def test_history_rejects_mismatched_dates_and_truncated_reads(tmp_path, monkeypatch):
+    cfg = AuraConfig.model_validate({"project": "Demo", "signals": {"gitlab": {"project": "123"}}})
+    later = date(2026, 4, 24)
+    folder = tmp_path / cfg.output.folder
+    folder.mkdir()
+    path = folder / "2026-04-17-demo-brief.md"
+    marker = shared_text("cases/weekly/marker.txt")
+    scope = json.loads(marker.strip().removeprefix("<!-- aura-week-v1:").removesuffix(" -->"))[
+        "scope"
+    ]
+    path.write_text(marker.replace("2026-04-17", "2026-04-16"))
+    assert previous_week(tmp_path, cfg, later, scope) is None
+    path.write_text(marker)
+    assert previous_week(tmp_path, cfg, later, scope) is not None
+    path.write_text(marker + "extra")
+
+    # Simulate a concurrent truncation that leaves a valid marker but changes the size.
+    original = os.fstat
+
+    def truncate_after_stat(fd):
+        info = original(fd)
+        os.truncate(path, len(marker.encode()))
+        return info
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fstat", truncate_after_stat)
+        assert previous_week(tmp_path, cfg, later, scope) is None

@@ -238,3 +238,32 @@ async def test_azure_work_items_use_their_query_snapshot():
     assert [w.id for w in result.completed_work_items] == [1]
     assert [b.title for b in result.open_blockers] == ["Item 6"]
     assert result.warnings == ["closed: unconfirmed completion state"]
+
+
+async def test_missing_azure_states_warn_once_per_section():
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/wiql"):
+            return httpx.Response(200, json={"workItems": [{"id": i} for i in range(1, 5)]})
+        if request.url.path.endswith("/workitemsbatch"):
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {"fields": {"System.Id": i, "System.State": state}}
+                        for i, state in enumerate([None, "", "Closed", "Done"], start=1)
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"value": []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        result = await AzureDevOpsConnector(
+            client, AzureDevOpsConfig(), "org", "proj", "test"
+        ).fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert not result.completed_work_items
+    assert not result.open_blockers
+    assert result.warnings == [
+        "closed: unconfirmed completion state",
+        "closed: missing state change date",
+        "opened: missing work item state",
+    ]

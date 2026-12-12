@@ -18,3 +18,7 @@
 ## 4. README badges
 
 - [x] 4.1 Keep all nine existing badges in the README header with unchanged links. (PR #40)
+
+## 5. Coverage review
+
+- [x] 5.1 Check absent states, repeated warnings, unsafe folders and incomplete reads. (PR #40)
