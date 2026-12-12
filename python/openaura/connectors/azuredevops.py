@@ -103,12 +103,12 @@ class AzureDevOpsConnector(Connector):
         wiql = {
             "query": (
                 "SELECT [System.Id], [System.Title], [System.WorkItemType], "  # nosec B608  # noqa: S608
-                "[System.AssignedTo], [System.ChangedDate] "
+                "[System.AssignedTo], [Microsoft.VSTS.Common.StateChangeDate] "
                 "FROM WorkItems "
                 f"WHERE [System.TeamProject] = '{project}' "
                 "AND [System.State] IN ('Done', 'Closed', 'Resolved') "
-                f"AND [System.ChangedDate] >= @Today-{days} "
-                "ORDER BY [System.ChangedDate] DESC"
+                f"AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today-{days} "
+                "ORDER BY [Microsoft.VSTS.Common.StateChangeDate] DESC"
             )
         }
         try:
@@ -127,14 +127,20 @@ class AzureDevOpsConnector(Connector):
                             "System.Title",
                             "System.WorkItemType",
                             "System.AssignedTo",
-                            "System.ChangedDate",
+                            "Microsoft.VSTS.Common.StateChangeDate",
                         ],
                     },
                 )
                 for wi in batch.get("value", []):
                     fields = wi.get("fields", {})
-                    changed = fields.get("System.ChangedDate")
+                    changed = fields.get("Microsoft.VSTS.Common.StateChangeDate")
                     if not changed:
+                        warning = "closed: missing state change date"
+                        if warning not in signal_set.warnings:
+                            signal_set.warnings.append(warning)
+                        continue
+                    completed_at = datetime.fromisoformat(changed.replace("Z", "+00:00"))
+                    if completed_at < since:
                         continue
                     assigned = fields.get("System.AssignedTo")
                     if isinstance(assigned, dict):
@@ -146,7 +152,7 @@ class AzureDevOpsConnector(Connector):
                             id=int(fields["System.Id"]),
                             title=fields.get("System.Title", ""),
                             type=fields.get("System.WorkItemType", "WorkItem"),
-                            completed_date=datetime.fromisoformat(changed.replace("Z", "+00:00")),
+                            completed_date=completed_at,
                             assigned_to=assigned_name,
                             url=_wi_url(self.org, self.project, int(fields["System.Id"])),
                         )
@@ -206,6 +212,7 @@ class AzureDevOpsConnector(Connector):
                     f"/_apis/git/repositories/{repo_id}/pullrequests",
                     {
                         "searchCriteria.status": "completed",
+                        "searchCriteria.queryTimeRangeType": "closed",
                         "searchCriteria.minTime": since.isoformat(),
                         "$top": 101,
                     },

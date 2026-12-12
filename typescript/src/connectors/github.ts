@@ -39,6 +39,7 @@ export class GitHubConnector {
     path: string,
     params: Record<string, string | number> = {},
     maxPages = 10,
+    measurement?: { section: string; warnings: string[]; updatedSince?: number },
   ) {
     let url: string | null = `${this.baseUrl}${path}`;
     let query: Record<string, string | number> | undefined = { per_page: 100, ...params };
@@ -48,10 +49,17 @@ export class GitHubConnector {
       const page: unknown = await response.json();
       if (!Array.isArray(page)) break;
       results.push(...page);
+      // Closed pulls are sorted by update time. Older pages cannot add a merge.
+      if (
+        measurement?.updatedSince !== undefined &&
+        Date.parse(page.at(-1)?.updated_at) < measurement.updatedSince
+      )
+        return results;
       url = nextLink(response.headers.get("link"));
       if (url && !url.startsWith(`${this.baseUrl}/`)) url = null; // never send the token to a host the Link header picked
       query = undefined; // subsequent URLs already contain cursor params
     }
+    if (url && measurement) measurement.warnings.push(`${measurement.section}: page limit reached`);
     return results;
   }
 
@@ -59,6 +67,7 @@ export class GitHubConnector {
     const repo = this.config.repo;
     const set: Json = {
       source: this.source,
+      warnings: [],
       merged_prs: [],
       closed_issues: [],
       commits: [],
@@ -67,11 +76,16 @@ export class GitHubConnector {
     };
     const sinceMs = since.getTime();
 
-    for (const pr of await this.paginate(`/repos/${repo}/pulls`, {
-      state: "closed",
-      sort: "updated",
-      direction: "desc",
-    })) {
+    for (const pr of await this.paginate(
+      `/repos/${repo}/pulls`,
+      {
+        state: "closed",
+        sort: "updated",
+        direction: "desc",
+      },
+      10,
+      { section: "merged", warnings: set.warnings, updatedSince: sinceMs },
+    )) {
       if (!pr.merged_at || Date.parse(pr.merged_at) < sinceMs) continue;
       set.merged_prs.push({
         title: pr.title,
@@ -84,10 +98,15 @@ export class GitHubConnector {
       });
     }
 
-    for (const issue of await this.paginate(`/repos/${repo}/issues`, {
-      state: "closed",
-      since: iso(since),
-    })) {
+    for (const issue of await this.paginate(
+      `/repos/${repo}/issues`,
+      {
+        state: "closed",
+        since: iso(since),
+      },
+      10,
+      { section: "closed", warnings: set.warnings },
+    )) {
       if ("pull_request" in issue || !issue.closed_at) continue;
       if (Date.parse(issue.closed_at) < sinceMs) continue; // `since` filters on update time, not close time
       set.closed_issues.push({
@@ -118,10 +137,15 @@ export class GitHubConnector {
     }
 
     for (const label of ["blocker", "bug"]) {
-      for (const issue of await this.paginate(`/repos/${repo}/issues`, {
-        state: "open",
-        labels: label,
-      })) {
+      for (const issue of await this.paginate(
+        `/repos/${repo}/issues`,
+        {
+          state: "open",
+          labels: label,
+        },
+        10,
+        { section: label === "blocker" ? "opened" : "bugs", warnings: set.warnings },
+      )) {
         if ("pull_request" in issue || !issue.created_at) continue;
         // An issue labelled both blocker and bug is one blocker, listed under the first label.
         if (set.open_blockers.some((b: { url: string }) => b.url === href(issue.html_url)))

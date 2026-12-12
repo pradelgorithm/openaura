@@ -149,3 +149,40 @@ async def test_azure_limits_invalidate_only_incomplete_sections():
     assert signals.warnings == [
         f"{key}: item limit reached" for key in ("closed", "opened", "merged")
     ]
+
+
+async def test_azure_edits_are_not_completions():
+    requests = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.url.path.endswith("/wiql") and b"Blocked" not in request.content:
+            return httpx.Response(200, json={"workItems": [{"id": 1}, {"id": 2}]})
+        if request.url.path.endswith("/workitemsbatch"):
+            fields = {"System.WorkItemType": "Bug", "System.ChangedDate": "2026-04-18T12:00:00Z"}
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {
+                            "fields": {
+                                **fields,
+                                "System.Id": 1,
+                                "Microsoft.VSTS.Common.StateChangeDate": "2026-04-01T12:00:00Z",
+                            }
+                        },
+                        {"fields": {**fields, "System.Id": 2}},
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"value": []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = AzureDevOpsConnector(
+            client, AzureDevOpsConfig(repos=["app"]), org="org", project="proj", token="test"
+        )
+        result = await connector.fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert b"Microsoft.VSTS.Common.StateChangeDate" in requests[0].content
+    assert b"Microsoft.VSTS.Common.StateChangeDate" in requests[1].content
+    assert not result.completed_work_items
+    assert result.warnings == ["closed: missing state change date"]

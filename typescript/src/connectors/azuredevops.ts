@@ -96,10 +96,10 @@ export class AzureDevOpsConnector {
     const days = Math.max(1, Math.floor((Date.now() - sinceMs) / 86_400_000) || 1);
     const wiql = {
       query:
-        "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.AssignedTo], [System.ChangedDate] " +
+        "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.AssignedTo], [Microsoft.VSTS.Common.StateChangeDate] " +
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
         "AND [System.State] IN ('Done', 'Closed', 'Resolved') " +
-        `AND [System.ChangedDate] >= @Today-${days} ORDER BY [System.ChangedDate] DESC`,
+        `AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today-${days} ORDER BY [Microsoft.VSTS.Common.StateChangeDate] DESC`,
     };
     try {
       const completed = (await this.post("/_apis/wit/wiql", wiql)).workItems ?? [];
@@ -111,13 +111,18 @@ export class AzureDevOpsConnector {
           "System.Title",
           "System.WorkItemType",
           "System.AssignedTo",
-          "System.ChangedDate",
+          "Microsoft.VSTS.Common.StateChangeDate",
         ];
         const batch = await this.post("/_apis/wit/workitemsbatch", { ids, fields });
         for (const wi of batch.value ?? []) {
           const f = wi.fields ?? {};
-          const changed = f["System.ChangedDate"];
-          if (!changed) continue;
+          const changed = f["Microsoft.VSTS.Common.StateChangeDate"];
+          if (!changed) {
+            const warning = "closed: missing state change date";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
+          if (Date.parse(changed) < sinceMs) continue;
           const assigned = f["System.AssignedTo"];
           set.completed_work_items.push({
             id: Number(f["System.Id"]),
@@ -179,6 +184,7 @@ export class AzureDevOpsConnector {
         async () => {
           const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
             "searchCriteria.status": "completed",
+            "searchCriteria.queryTimeRangeType": "closed",
             "searchCriteria.minTime": since.toISOString(),
             $top: 101,
           });

@@ -181,7 +181,14 @@ it("keeps completed items when Azure blocker and merge access fails", async () =
         return Response.json({ workItems: [{ id: 42 }] });
       if (url.pathname.endsWith("/workitemsbatch"))
         return Response.json({
-          value: [{ fields: { "System.Id": 42, "System.ChangedDate": "2026-04-18T00:00:00Z" } }],
+          value: [
+            {
+              fields: {
+                "System.Id": 42,
+                "Microsoft.VSTS.Common.StateChangeDate": "2026-04-18T00:00:00Z",
+              },
+            },
+          ],
         });
       return new Response("denied", { status: 403 });
     }),
@@ -232,4 +239,78 @@ it("warns when any Azure measurement exceeds its collection limit", async () => 
     "opened: item limit reached",
     "merged: item limit reached",
   ]);
+});
+
+it.each([true, false])("checks for a remaining GitHub page (has more %s)", async (hasMore) => {
+  let pages = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => {
+      if (!url.pathname.endsWith("/pulls")) return Response.json([]);
+      pages++;
+      const headers = new Headers();
+      if (pages < 10 || hasMore)
+        headers.set(
+          "link",
+          `<https://api.github.com/repos/org/app/pulls?page=${pages + 1}>; rel="next"`,
+        );
+      return Response.json(
+        [
+          {
+            title: "Merged",
+            html_url: `https://github.com/org/app/pull/${pages}`,
+            merged_at: "2026-04-18T12:00:00Z",
+          },
+        ],
+        { headers },
+      );
+    }),
+  );
+  const connector = new GitHubConnector(GitHubConfig.parse({ repo: "org/app" }), "test");
+  const result = await connector.fetch(new Date("2026-04-16"));
+  expect(pages).toBe(10);
+  expect(result.merged_prs).toHaveLength(10);
+  expect(result.warnings).toEqual(hasMore ? ["merged: page limit reached"] : []);
+});
+
+it("does not count Azure edits as completions", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      requests.push(String(init.body));
+      if (url.pathname.endsWith("/wiql") && !String(init.body).includes("Blocked"))
+        return Response.json({ workItems: [{ id: 1 }, { id: 2 }] });
+      if (url.pathname.endsWith("/workitemsbatch")) {
+        const fields = {
+          "System.WorkItemType": "Bug",
+          "System.ChangedDate": "2026-04-18T12:00:00Z",
+        };
+        return Response.json({
+          value: [
+            {
+              fields: {
+                ...fields,
+                "System.Id": 1,
+                "Microsoft.VSTS.Common.StateChangeDate": "2026-04-01T12:00:00Z",
+              },
+            },
+            { fields: { ...fields, "System.Id": 2 } },
+          ],
+        });
+      }
+      return Response.json({ value: [] });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetch(new Date("2026-04-16"));
+  expect(requests[0]).toContain("Microsoft.VSTS.Common.StateChangeDate");
+  expect(requests[1]).toContain("Microsoft.VSTS.Common.StateChangeDate");
+  expect(set.completed_work_items).toHaveLength(0);
+  expect(set.warnings).toEqual(["closed: missing state change date"]);
 });
