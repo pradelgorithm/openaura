@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/pradelgorithm/openaura/compare/v0.3.1...v0.4.0) (2026-12-12)
+
+
+### Features
+
+* add GitLab, measured weekly trends and guided CLI setup ([#37](https://github.com/pradelgorithm/openaura/issues/37)) ([199479d](https://github.com/pradelgorithm/openaura/commit/199479ddd0c3682f2c7bee250f1cdb0af45bf46b))
+
 ## [0.3.1](https://github.com/pradelgorithm/openaura/compare/v0.3.0...v0.3.1) (2026-12-11)
 
 
