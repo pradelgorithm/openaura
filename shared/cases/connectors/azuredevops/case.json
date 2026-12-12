@@ -8,7 +8,7 @@
   "routes": [
     {"method": "POST", "path": "/_apis/wit/wiql", "fixtures": ["azuredevops/wiql_completed", "azuredevops/wiql_blocked"]},
     {"method": "POST", "path": "/_apis/wit/workitemsbatch", "fixtures": ["azuredevops/workitemsbatch_completed", "azuredevops/workitemsbatch_blocked"]},
-    {"method": "GET", "path": "/_apis/git/repositories/backend/pullrequests", "fixtures": ["azuredevops/pullrequests"]},
+    {"method": "GET", "path": "/_apis/git/repositories/backend/pullrequests", "query":{"searchCriteria.queryTimeRangeType":"closed"}, "fixtures": ["azuredevops/pullrequests"]},
     {"method": "GET", "path": "/Demo Team/_apis/work/teamsettings/iterations", "fixtures": ["azuredevops/iterations_current"]},
     {"method": "GET", "path": "/Demo Team/_apis/work/teamsettings/iterations/iter-42/workitems", "fixtures": ["azuredevops/iteration_workitems"]},
     {"method": "GET", "path": "/_apis/pipelines", "fixtures": ["azuredevops/pipelines"]},

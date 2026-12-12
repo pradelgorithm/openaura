@@ -103,17 +103,20 @@ class AzureDevOpsConnector(Connector):
         wiql = {
             "query": (
                 "SELECT [System.Id], [System.Title], [System.WorkItemType], "  # nosec B608  # noqa: S608
-                "[System.AssignedTo], [System.ChangedDate] "
+                "[System.AssignedTo], [Microsoft.VSTS.Common.StateChangeDate] "
                 "FROM WorkItems "
                 f"WHERE [System.TeamProject] = '{project}' "
                 "AND [System.State] IN ('Done', 'Closed', 'Resolved') "
-                f"AND [System.ChangedDate] >= @Today-{days} "
-                "ORDER BY [System.ChangedDate] DESC"
+                f"AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today-{days} "
+                "ORDER BY [Microsoft.VSTS.Common.StateChangeDate] DESC"
             )
         }
         try:
             wiql_result = await self._post("/_apis/wit/wiql", wiql)
-            ids = [item["id"] for item in wiql_result.get("workItems", [])][:200]
+            completed_rows = wiql_result.get("workItems", [])
+            if len(completed_rows) > 200:
+                signal_set.warnings.append("closed: item limit reached")
+            ids = [item["id"] for item in completed_rows[:200]]
             if ids:
                 batch = await self._post(
                     "/_apis/wit/workitemsbatch",
@@ -124,14 +127,20 @@ class AzureDevOpsConnector(Connector):
                             "System.Title",
                             "System.WorkItemType",
                             "System.AssignedTo",
-                            "System.ChangedDate",
+                            "Microsoft.VSTS.Common.StateChangeDate",
                         ],
                     },
                 )
                 for wi in batch.get("value", []):
                     fields = wi.get("fields", {})
-                    changed = fields.get("System.ChangedDate")
+                    changed = fields.get("Microsoft.VSTS.Common.StateChangeDate")
                     if not changed:
+                        warning = "closed: missing state change date"
+                        if warning not in signal_set.warnings:
+                            signal_set.warnings.append(warning)
+                        continue
+                    completed_at = datetime.fromisoformat(changed.replace("Z", "+00:00"))
+                    if completed_at < since:
                         continue
                     assigned = fields.get("System.AssignedTo")
                     if isinstance(assigned, dict):
@@ -143,7 +152,7 @@ class AzureDevOpsConnector(Connector):
                             id=int(fields["System.Id"]),
                             title=fields.get("System.Title", ""),
                             type=fields.get("System.WorkItemType", "WorkItem"),
-                            completed_date=datetime.fromisoformat(changed.replace("Z", "+00:00")),
+                            completed_date=completed_at,
                             assigned_to=assigned_name,
                             url=_wi_url(self.org, self.project, int(fields["System.Id"])),
                         )
@@ -164,7 +173,10 @@ class AzureDevOpsConnector(Connector):
         }
         try:
             blocked_result = await self._post("/_apis/wit/wiql", blocked_wiql)
-            blocked_ids = [item["id"] for item in blocked_result.get("workItems", [])][:100]
+            blocked = blocked_result.get("workItems", [])
+            if len(blocked) > 100:
+                signal_set.warnings.append("opened: item limit reached")
+            blocked_ids = [item["id"] for item in blocked[:100]]
             if blocked_ids:
                 blocked_batch = await self._post(
                     "/_apis/wit/workitemsbatch",
@@ -191,7 +203,7 @@ class AzureDevOpsConnector(Connector):
                         )
                     )
         except httpx.HTTPError:
-            pass  # blocker query is optional — don't degrade the whole set
+            signal_set.warnings.append("opened: unavailable")
 
         # ── Completed PRs across configured repos ──────────────────────────────
         for repo_id in self.config.repos:
@@ -200,11 +212,15 @@ class AzureDevOpsConnector(Connector):
                     f"/_apis/git/repositories/{repo_id}/pullrequests",
                     {
                         "searchCriteria.status": "completed",
+                        "searchCriteria.queryTimeRangeType": "closed",
                         "searchCriteria.minTime": since.isoformat(),
-                        "$top": 100,
+                        "$top": 101,
                     },
                 )
-                for pr in prs.get("value", []):
+                requests = prs.get("value", [])
+                if len(requests) > 100:
+                    signal_set.warnings.append("merged: item limit reached")
+                for pr in requests[:100]:
                     closed = pr.get("closedDate")
                     if not closed:
                         continue
@@ -216,13 +232,14 @@ class AzureDevOpsConnector(Connector):
                             title=pr.get("title", ""),
                             author=((pr.get("createdBy") or {}).get("displayName", "unknown")),
                             merged_at=closed_dt,
+                            created_at=pr.get("creationDate"),
                             url=_pr_url(self.org, self.project, repo_id, pr["pullRequestId"]),
                             labels=[lbl.get("name", "") for lbl in pr.get("labels", [])],
                             source="azuredevops",
                         )
                     )
             except httpx.HTTPError:
-                continue
+                signal_set.warnings.append("merged: unavailable")
 
         # ── Current iteration (sprint snapshot) ────────────────────────────────
         team = self.config.team

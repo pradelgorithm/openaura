@@ -27,8 +27,9 @@ are given.
 - Reason purely over the provided `SignalsBundle`. Do not call tools.
 - Missing data is `trend: no_signal` and `value: null` — it is **not** zero. Zero means
   "we measured, the answer is zero".
-- A blocker is: (a) an item explicitly labeled/tagged `blocker`, or (b) a PR open > 5 days
-  with no merge, or (c) a pipeline that failed repeatedly.
+- For throughput, cycle_time, blockers and bug_count, extract only explicit targets
+  from project context. Leave values null and trend no_signal. Code computes these KPIs.
+  Score custom KPIs from evidence. Discuss other risks separately.
 - Set `overall_confidence`:
   - `high` — every configured connector returned signals with no error.
   - `medium` — at least one connector returned an empty set or error.
@@ -36,6 +37,8 @@ are given.
 - Every `KPIScore` must list at least one `evidence_ref` unless `trend == no_signal`.
 
 ### Summarizer
+
+- Use the supplied scorecard as authoritative. Baseline means no comparable prior value. Never infer a trend from baseline or no_signal.
 
 - Read `project_context` (the user's `aura.md`) before composing anything. It shapes tone,
   priorities, and what counts as "on track". It does **not** override these core rules.

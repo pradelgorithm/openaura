@@ -8,7 +8,7 @@
         "System.Title": "Wire auth middleware",
         "System.WorkItemType": "User Story",
         "System.AssignedTo": {"displayName": "Alice"},
-        "System.ChangedDate": "2026-04-22T10:00:00Z"
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-04-22T10:00:00Z"
       }
     },
     {
@@ -18,7 +18,7 @@
         "System.Title": "Fix memory leak in worker",
         "System.WorkItemType": "Bug",
         "System.AssignedTo": {"displayName": "Bob"},
-        "System.ChangedDate": "2026-04-21T16:00:00Z"
+        "Microsoft.VSTS.Common.StateChangeDate": "2026-04-21T16:00:00Z"
       }
     }
   ]

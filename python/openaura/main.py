@@ -5,19 +5,23 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 from pydantic import ValidationError
 
-from openaura import telemetry
+from openaura import onboarding, telemetry
 from openaura.agents._core import model_api_key_env_var
 from openaura.agents.orchestrator import AuraRunError, run_aura
 from openaura.manifesto import load_manifesto
+from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig, Trigger
 from openaura.output import markdown as md_out
+from openaura.shared import shared_text
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="OpenAURA — weekly briefs.")
 log = logging.getLogger("openaura")
@@ -50,6 +54,8 @@ def _required_env_vars(config: AuraConfig) -> list[str]:
     model_key = model_api_key_env_var(config.model)
     if model_key is not None:
         names.append(model_key)
+    if config.signals.gitlab is not None:
+        names.append(config.signals.gitlab.token_env)
     if config.signals.github is not None:
         names.append(config.signals.github.token_env)
     if config.signals.azuredevops is not None:
@@ -114,7 +120,9 @@ def run(
             raise typer.Exit(0)
 
         try:
-            path = md_out.write(brief, Path.cwd(), folder=cfg.output.folder)
+            path = md_out.write(
+                brief, Path.cwd(), folder=cfg.output.folder, on_merge=active_trigger == "on-merge"
+            )
             typer.secho(f"wrote brief → {path}", fg=typer.colors.GREEN)
         except Exception as exc:
             typer.secho(f"delivery failed: {exc}", fg=typer.colors.RED, err=True)
@@ -154,6 +162,71 @@ def validate(
         f"config OK: project={cfg.project}, trigger={cfg.trigger}, folder={cfg.output.folder}",
         fg=typer.colors.GREEN,
     )
+
+
+@app.command()
+def init(
+    project: Annotated[str | None, typer.Option("--project")] = None,
+    source: Annotated[str | None, typer.Option("--source")] = None,
+    repo: Annotated[str | None, typer.Option("--repo")] = None,
+) -> None:
+    """Create a config and weekly CI starter without overwriting files."""
+    if project is None:
+        project = typer.prompt("Project name")
+    if source is None:
+        source = typer.prompt("Source (github, gitlab, azuredevops)")
+    if repo is None and source in {"github", "gitlab"}:
+        repo = typer.prompt("Repository path or GitLab project ID")
+    try:
+        path = onboarding.initialize(Path.cwd(), project, source, repo or "")
+    except (OSError, ValueError) as exc:
+        typer.echo(
+            "Init failed. Check your project, source, repository and existing files.", err=True
+        )
+        raise typer.Exit(EXIT_CONFIG) from exc
+    typer.echo(f"Created aura.config.yml and {path}. Set credentials and run aura doctor.")
+
+
+@app.command()
+def doctor(
+    config: Annotated[Path, typer.Option("--config", "-c")] = Path("aura.config.yml"),
+    offline: Annotated[bool, typer.Option("--offline", help="Skip connector requests.")] = False,
+) -> None:
+    """Check config, environment and read access without calling the model."""
+    try:
+        cfg = AuraConfig.from_yaml(config)
+    except (OSError, yaml.YAMLError, ValueError, TypeError) as exc:
+        typer.echo("Missing or invalid configuration.", err=True)
+        raise typer.Exit(EXIT_CONFIG) from exc
+    env = dict(os.environ)
+    names = _required_env_vars(cfg)
+    if (
+        not model_api_key_env_var(cfg.model)
+        or not cfg.model.split(":", 1)[-1].strip()
+        or not all(re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) for name in names)
+    ):
+        typer.echo("Check model provider and environment variable names.", err=True)
+        raise typer.Exit(EXIT_CONFIG)
+    missing = [name for name in names if not env.get(name, "").strip()]
+    if missing:
+        typer.echo("Missing environment variables: " + ", ".join(missing), err=True)
+        raise typer.Exit(EXIT_CONFIG)
+    typer.echo("Configuration and environment OK. Model credentials were not tested.")
+    if not offline:
+        errors = onboarding.diagnose(cfg, env)
+        if errors:
+            for error in errors:
+                typer.echo(error, err=True)
+            typer.echo("Check connectivity, token permissions and project access.", err=True)
+            raise typer.Exit(EXIT_CONFIG)
+        typer.echo("Source read checks passed.")
+
+
+@app.command()
+def demo() -> None:
+    """Print a fictional brief offline, without credentials."""
+    brief = Brief.model_validate_json(shared_text("templates/demo.json"))
+    typer.echo(md_out.render(brief).rstrip())
 
 
 @app.command()

@@ -56,7 +56,13 @@ class GitHubConnector(Connector):
         return response.json()
 
     async def _paginate(
-        self, path: str, params: dict[str, Any] | None = None, max_pages: int = 10
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        max_pages: int = 10,
+        *,
+        measurement: tuple[str, list[str]] | None = None,
+        updated_since: datetime | None = None,
     ) -> list[dict[str, Any]]:
         url: str | None = f"{self.base_url}{path}"
         query: dict[str, Any] | None = {"per_page": 100, **(params or {})}
@@ -69,11 +75,23 @@ class GitHubConnector(Connector):
             if not isinstance(page, list):
                 break
             results.extend(page)
+            # Pulls are ordered by last update. Earlier pages cover all possible merges
+            # once the oldest result predates this window.
+            if (
+                updated_since
+                and page
+                and page[-1].get("updated_at")
+                and datetime.fromisoformat(page[-1]["updated_at"]) < updated_since
+            ):
+                return results
             url = _next_link(response.headers.get("link"))
             if url and not url.startswith(f"{self.base_url}/"):
                 url = None  # never send the token to a host the Link header picked
             query = None  # subsequent URLs already contain cursor params
             pages += 1
+        if url and measurement:
+            section, warnings = measurement
+            warnings.append(f"{section}: page limit reached")
         return results
 
     async def fetch(self, since: datetime) -> SignalSet:
@@ -84,6 +102,8 @@ class GitHubConnector(Connector):
         raw_prs = await self._paginate(
             f"/repos/{repo}/pulls",
             {"state": "closed", "sort": "updated", "direction": "desc"},
+            measurement=("merged", signal_set.warnings),
+            updated_since=since,
         )
         for pr in raw_prs:
             merged_at = pr.get("merged_at")
@@ -97,6 +117,7 @@ class GitHubConnector(Connector):
                     title=pr["title"],
                     author=(pr.get("user") or {}).get("login", "unknown"),
                     merged_at=merged_dt,
+                    created_at=pr.get("created_at"),
                     url=pr["html_url"],
                     labels=[lbl["name"] for lbl in pr.get("labels", [])],
                     source="github",
@@ -106,6 +127,7 @@ class GitHubConnector(Connector):
         raw_issues = await self._paginate(
             f"/repos/{repo}/issues",
             {"state": "closed", "since": since_iso},
+            measurement=("closed", signal_set.warnings),
         )
         for issue in raw_issues:
             if "pull_request" in issue:
@@ -155,6 +177,7 @@ class GitHubConnector(Connector):
             raw_open = await self._paginate(
                 f"/repos/{repo}/issues",
                 {"state": "open", "labels": label},
+                measurement=("opened" if label == "blocker" else "bugs", signal_set.warnings),
             )
             for issue in raw_open:
                 if "pull_request" in issue or any(

@@ -7,15 +7,16 @@ const datetime = z.iso.datetime({ offset: true });
 const date = z.iso.date();
 const strings = () => z.array(z.string()).default([]);
 
-export const SourceName = z.enum(["github", "azuredevops"]);
+export const SourceName = z.enum(["github", "azuredevops", "gitlab"]);
 export type SourceName = z.infer<typeof SourceName>;
 export const Confidence = z.enum(["high", "medium", "low"]);
-export const Trend = z.enum(["up", "down", "flat", "no_signal"]);
+export const Trend = z.enum(["up", "down", "flat", "baseline", "no_signal"]);
 
 // ── Signals ─────────────────────────────────────────────────────────────────
 export const MergedPR = z.object({
   title: z.string(),
   author: z.string(),
+  created_at: datetime.nullable().default(null),
   merged_at: datetime,
   url,
   labels: strings(),
@@ -80,6 +81,7 @@ export const SignalSet = z.object({
   source: SourceName,
   fetched_at: datetime.default(() => new Date().toISOString()),
   error_message: z.string().nullable().default(null),
+  warnings: strings(),
   merged_prs: z.array(MergedPR).default([]),
   closed_issues: z.array(ClosedIssue).default([]),
   commits: z.array(Commit).default([]),
@@ -109,7 +111,9 @@ export const isEmpty = (s: SignalSet): boolean =>
     s.sprint_snapshot
   );
 export const warnings = (b: SignalsBundle): string[] =>
-  b.sets.filter((s) => s.error_message !== null).map((s) => `${s.source}: ${s.error_message}`);
+  b.sets.flatMap((s) =>
+    [s.error_message, ...s.warnings].filter(Boolean).map((msg) => `${s.source}: ${msg}`),
+  );
 export const allFailed = (b: SignalsBundle): boolean =>
   b.sets.length > 0 && b.sets.every((s) => s.error_message !== null || isEmpty(s));
 
@@ -154,7 +158,7 @@ export const Brief = z.object({
   confidence: Confidence.default("medium"),
   connector_warnings: strings(),
 });
-export type Brief = z.infer<typeof Brief>;
+export type Brief = z.infer<typeof Brief> & { weeklySnapshot?: string };
 
 // ── Config (aura.config.yml) ────────────────────────────────────────────────
 export const GitHubConfig = z.object({
@@ -177,14 +181,22 @@ export const AzureDevOpsConfig = z.object({
   repos: strings(),
 });
 export type AzureDevOpsConfig = z.infer<typeof AzureDevOpsConfig>;
+export const GitLabConfig = z.object({
+  project: z
+    .string()
+    .regex(/^(?:[1-9][0-9]*|[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+)$/),
+  token_env: z.string().default("GITLAB_TOKEN"),
+});
+export type GitLabConfig = z.infer<typeof GitLabConfig>;
 export const SignalsConfig = z
   .object({
+    gitlab: GitLabConfig.nullable().default(null),
     github: GitHubConfig.nullable().default(null),
     azuredevops: AzureDevOpsConfig.nullable().default(null),
   })
   .refine(
-    (s) => s.github !== null || s.azuredevops !== null,
-    "signals must enable at least one of: github, azuredevops",
+    (s) => s.github !== null || s.azuredevops !== null || s.gitlab !== null,
+    "signals must enable at least one of: github, azuredevops, gitlab",
   );
 export const Trigger = z.enum(["weekly", "on-merge", "both"]);
 export type Trigger = z.infer<typeof Trigger>;

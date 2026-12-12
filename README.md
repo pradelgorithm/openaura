@@ -5,7 +5,7 @@
 
 **A weekly project brief you can verify.**
 
-Turn GitHub and Azure DevOps activity into a weekly Markdown brief with links to the work.
+Turn GitHub, GitLab.com and Azure DevOps activity into a weekly Markdown brief with links to the work.
 
 [Read a sample](https://openaura.org/#brief-title) · [Quick start](#quick-start) · [Run in CI](#run-in-ci) · [Manifesto](MANIFESTO.md) · [Wiki](https://github.com/pradelgorithm/openaura/wiki)
 
@@ -45,7 +45,7 @@ config:
 ---
 flowchart LR
     accTitle: From a CI job to a weekly brief
-    accDescr: GitHub Actions, Azure Pipelines or GitLab CI/CD starts aura run. The CLI gathers evidence from GitHub, Azure DevOps or both, scores KPIs and summarizes the results in Markdown.
+    accDescr: GitHub Actions, Azure Pipelines or GitLab CI/CD starts aura run. The CLI gathers evidence from GitHub, GitLab.com or Azure DevOps, measures KPIs and summarizes the results in Markdown.
 
     actions["GitHub Actions"] --> run(["aura run"])
     pipelines["Azure Pipelines"] --> run
@@ -54,20 +54,23 @@ flowchart LR
     run --> gather["Gather evidence"]
     github["GitHub"] --> gather
     azure["Azure DevOps"] --> gather
-    gather --> score["Score KPIs"] --> summarize["Summarize"]
+    lab["GitLab.com"] --> gather
+    gather --> score["Measure and compare KPIs"] --> summarize["Summarize"]
     summarize --> brief@{ shape: doc, label: "Markdown brief" }
 ```
 
 Choose **where the job runs** independently of **where the work happens**. For example,
 a GitLab CI/CD job can report on GitHub pull requests and Azure Boards work items together.
-The CLI has two built-in data connectors. It does not read GitLab issues or merge requests.
 
 | Data source | What Open AURA reads |
 | --- | --- |
 | GitHub | Merged pull requests, closed issues, commits, releases and open issues labeled `bug` or `blocker` |
+| GitLab.com | Merged requests, closed issues, open `blocker` issues, commits, releases and completed pipelines |
 | Azure DevOps | Completed and blocked work items, completed pull requests for selected repositories, the current sprint and pipeline runs |
 
-The default scorecard covers throughput, cycle time, blockers and bug count. Add metrics
+The CLI counts distinct merges, open blockers and closed bugs, and measures mean hours to merge.
+Keep last week’s Markdown in the output folder to compare values and flag recurring blockers
+and decisions. See [measurement rules](docs/wiki/Architecture.md#weekly-measurements). Add metrics
 with `custom_kpis` in `aura.config.yml` and explain targets in [`aura.md`](shared/prompts/aura.md.example).
 A metric without evidence gets `no_signal`. If every connector fails or returns no data,
 the CLI exits with code 2 without writing a brief.
@@ -88,8 +91,16 @@ After installing, run `aura manifesto` to read the ten rules locally. It needs n
 
 ### 2. Choose your sources
 
-Create `aura.config.yml` in the repository where you want the brief. Keep either source
-or both. Replace the example repository and team names with yours.
+Try `aura demo` for an offline [sample brief](shared/cases/demo/expected.md). Run `aura init`
+in your repository for guided setup, or supply all the answers at once.
+
+```bash
+aura init --project checkout --source gitlab --repo your-group/checkout
+```
+
+This creates `aura.config.yml` and a [weekly CI starter](docs/wiki/Running-in-CI.md#generated-starters).
+It stops if either file exists. Review artifact access before enabling CI.
+For manual setup, keep any combination of the sources below and replace the example names.
 
 ```yaml
 project: checkout
@@ -98,6 +109,8 @@ model: "anthropic:claude-sonnet-5-5"
 signals:
   github:
     repo: your-org/checkout
+  gitlab:
+    project: your-group/checkout
   azuredevops:
     team: Payments
     repos: [checkout-api]
@@ -118,6 +131,7 @@ for the sources and model you use.
 | Component | Variables | Access |
 | --- | --- | --- |
 | GitHub | `GITHUB_TOKEN` | Read contents, issues and pull requests on the source repository |
+| GitLab.com | `GITLAB_TOKEN` | Project read access with `read_api`. Use a nested project path or a quoted numeric ID. |
 | Azure DevOps | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_PROJECT`, `AZURE_DEVOPS_TOKEN` | Read work items, code and builds in the selected organization |
 | Model | `ANTHROPIC_API_KEY` for the example above | The model provider receives project context and delivery data. Choose a provider approved for that data. |
 
@@ -144,12 +158,14 @@ Review the evidence and any connector warnings before sharing the file.
 
 | Command | When to use it |
 | --- | --- |
+| `aura doctor` | Check config, environment and source access without a model call. Add `--offline` to skip network requests. |
 | `aura run --dry-run` | Preview the brief as JSON without writing a file. This still calls the model and may incur charges. |
-| `aura run --trigger on-merge` | Report from the date of the latest brief in the output folder, or the last 24 hours if none exists. |
+| `aura run --trigger on-merge` | Report from the date of the latest brief, or the last 24 hours if none exists. Writes a separate `*.on-merge-brief.md` file. |
 | `aura manifesto` | Read the principles behind the brief. |
 
 ## Run in CI
 
+`aura init` generates an artifact-based starter. The examples below give additional delivery options.
 Your CI scheduler decides **when** to run. The CLI's `trigger` selects the reporting window.
 Pass the source variables and model key to the job, then choose how to keep the output.
 The CLI writes the file locally. Only a job that pushes a commit needs repository write access.

@@ -16,6 +16,7 @@ from openaura.agents._core import load_agent_instructions, render_prompt
 from openaura.connectors.azuredevops import AzureDevOpsConnector
 from openaura.connectors.base import Connector
 from openaura.connectors.github import GitHubConnector
+from openaura.connectors.gitlab import GitLabConnector
 from openaura.models import (
     AuraConfig,
     AzureDevOpsConfig,
@@ -24,6 +25,7 @@ from openaura.models import (
     KPIScorecard,
     SignalsBundle,
 )
+from openaura.models.config import GitLabConfig
 from openaura.output import markdown
 from tests.conftest import SHARED, assert_golden, load_fixture
 
@@ -84,6 +86,8 @@ CONNECTOR_CASES = sorted((CASES / "connectors").iterdir())
 
 
 def _connector(case: dict[str, Any], http: httpx.AsyncClient) -> Connector:
+    if case["source"] == "gitlab":
+        return GitLabConnector(http, GitLabConfig(**case["config"]), token="test")
     if case["source"] == "github":
         return GitHubConnector(http, GitHubConfig(**case["config"]), token="test")
     return AzureDevOpsConnector(
@@ -99,7 +103,9 @@ async def test_connector_case(case_dir: Path) -> None:
             fixtures = [load_fixture(*name.split("/")) for name in route["fixtures"]]
             responses = [httpx.Response(200, json=f) for f in fixtures]
             mock.request(
-                route["method"], case["base_url"] + route["path"], params=route.get("query")
+                route["method"],
+                case.get("encoded_base_url", case["base_url"]) + route["path"],
+                params=route.get("query"),
             ).mock(side_effect=responses)
         async with httpx.AsyncClient() as http:
             signals = await _connector(case, http).fetch(datetime.fromisoformat(case["since"]))

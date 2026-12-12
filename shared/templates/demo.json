@@ -1,0 +1,28 @@
+{
+  "project": "Harbor (fictional demo)",
+  "period_start": "2026-04-10",
+  "period_end": "2026-04-17",
+  "generated_at": "2026-04-17T17:00:00Z",
+  "executive_summary": "The team shipped offline maps. A sync failure still blocks the pilot.",
+  "sprint_activity": "Three changes merged and one bug closed. The pilot is waiting on a retry fix.",
+  "kpi_scorecard": {
+    "overall_confidence": "high",
+    "scores": [
+      {"name":"throughput","value":3,"target":3,"trend":"up","confidence":"high","note":"Merged requests. Previous week 2."},
+      {"name":"cycle_time","value":12,"trend":"down","confidence":"high","note":"Mean hours to merge (3/3 dated). Previous week 18."},
+      {"name":"blockers","value":1,"target":0,"trend":"flat","confidence":"high","note":"Open explicit blockers. Previous week 1."},
+      {"name":"bug_count","value":1,"trend":"flat","confidence":"high","note":"Closed bugs. Previous week 1."}
+    ]
+  },
+  "findings": ["Still blocked from last week — Map sync fails after a timeout."],
+  "risks_and_blockers": [{
+    "title":"Map sync fails after a timeout",
+    "description":"A timeout during download can leave a device without a map.",
+    "severity":"high",
+    "evidence":[{"label":"Issue 42","url":"https://example.org/harbor/issues/42","source":"demo"}]
+  }],
+  "decisions_needed":["Delay the pilot until the retry fix ships?"],
+  "next_focus":["Test a resumed download on a slow connection."],
+  "evidence":[{"label":"Offline maps release","url":"https://example.org/harbor/releases/1","source":"demo"}],
+  "confidence":"high"
+}

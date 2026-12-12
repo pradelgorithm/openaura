@@ -1,0 +1,9 @@
+[
+  {
+    "tag_name": "v1",
+    "released_at": "2026-04-17T03:00:00Z",
+    "_links": {
+      "self": "https://gitlab.com/team/sub/app/-/releases/v1"
+    }
+  }
+]

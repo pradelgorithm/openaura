@@ -3,6 +3,24 @@
 The brief is meant to be generated and committed by CI. The job needs `contents: write` only to commit
 the brief back; everything else is read-only.
 
+## Generated starters
+
+`aura init` creates one workflow for the chosen source. Each starter publishes a Markdown
+artifact and uses the default Anthropic model. Set `ANTHROPIC_API_KEY` in the CI secret store.
+Change the key mapping if you change providers. Review who can read the artifacts, especially
+when a public repository reports on private work.
+
+| Source | Generated file | Setup |
+|---|---|---|
+| `github` | `.github/workflows/aura.yml` | Runs Friday at 17:00 UTC or by dispatch on the default branch. Uses the repository token, read-only permissions and a seven-day package cooldown. For a different repo, supply a scoped token. |
+| `gitlab` | `.gitlab-ci.yml` | Use a trusted runner with `aura` installed. Set protected, masked `GITLAB_TOKEN` and model key variables. Create a weekly schedule on the protected default branch. |
+| `azuredevops` | `azure-pipelines.yml` | On a trusted pool named `aura` with the CLI installed, authorize the `aura-secrets` group with the model key and three Azure variables from [[Configuration]]. Adjust the main branch filter as needed. |
+
+For weekly comparisons restore the prior trusted report to `output.folder` before `aura run`.
+The generated jobs upload artifacts and leave restoration to your CI configuration.
+You can also keep briefs on a separate branch. Restrict write access to your brief history.
+If you already have a pipeline, integrate the steps manually.
+
 ## GitHub Actions (Python)
 
 Starter workflows ship inside the Python package (`weekly`, `on-merge`, `both`) and for Azure Pipelines:
@@ -53,5 +71,6 @@ open a pull request instead (for example with `gh pr create`, which needs `pull-
 
 Run `aura run --trigger on-merge` (or set `AURA_TRIGGER=on-merge`) from a workflow on pushes to your
 main branch. The window starts on the date of the newest brief already in the output folder, so
-consecutive runs overlap by at most a day. Two runs on the same day write the same file: the later brief
-replaces the earlier one in the tree (the earlier one stays in git history).
+consecutive runs overlap by at most a day. On-merge runs write
+`YYYY-MM-DD-<project>.on-merge-brief.md`. A same-day rerun replaces the previous on-merge
+report and preserves the weekly report. Update any artifact filters that use exact filenames.

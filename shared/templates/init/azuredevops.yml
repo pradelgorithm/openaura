@@ -1,0 +1,20 @@
+# Use a trusted pool with aura installed and authorize the aura-secrets variable group.
+trigger: none
+pr: none
+schedules:
+  - cron: "0 17 * * 5"
+    branches:
+      include: [main]
+    always: true
+pool: aura
+variables:
+  - group: aura-secrets
+steps:
+  - script: aura run
+    env:
+      ANTHROPIC_API_KEY: $(ANTHROPIC_API_KEY)
+      AZURE_DEVOPS_ORG: $(AZURE_DEVOPS_ORG)
+      AZURE_DEVOPS_PROJECT: $(AZURE_DEVOPS_PROJECT)
+      AZURE_DEVOPS_TOKEN: $(AZURE_DEVOPS_TOKEN)
+  - publish: aura-docs
+    artifact: weekly-brief

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AzureDevOpsConnector } from "../src/connectors/azuredevops.js";
 import { ConnectorError, httpRequest, redact, requireHttps } from "../src/connectors/base.js";
 import { GitHubConnector } from "../src/connectors/github.js";
-import { AzureDevOpsConfig, GitHubConfig } from "../src/models.js";
+import { GitLabConnector } from "../src/connectors/gitlab.js";
+import { AzureDevOpsConfig, GitHubConfig, GitLabConfig } from "../src/models.js";
 import { SHARED_DIR } from "../src/shared.js";
 import { type Route, serveFixtures } from "./helpers.js";
 
@@ -41,9 +42,11 @@ describe("connector cases", () => {
     };
     const fetchMock = serveFixtures(c.base_url, c.routes);
     const connector =
-      c.source === "github"
-        ? new GitHubConnector(GitHubConfig.parse(c.config), "test")
-        : new AzureDevOpsConnector(AzureDevOpsConfig.parse(c.config), c.org, c.project, "test");
+      c.source === "gitlab"
+        ? new GitLabConnector(GitLabConfig.parse(c.config), "test")
+        : c.source === "github"
+          ? new GitHubConnector(GitHubConfig.parse(c.config), "test")
+          : new AzureDevOpsConnector(AzureDevOpsConfig.parse(c.config), c.org, c.project, "test");
     const signals = await connector.fetch(new Date(c.since));
     expect(normalize(signals)).toEqual(normalize(read("expected.json")));
     expect(fetchMock).toHaveBeenCalled();
@@ -129,4 +132,185 @@ describe("degradation", () => {
     expect(signals.completed_work_items).toHaveLength(2);
     expect(signals.pipeline_runs).toEqual([]);
   });
+});
+
+it("keeps GitLab pagination on the project and flags missing sections", async () => {
+  const pages: string[] = [];
+  const requests: [string, string | null][] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      requests.push([url.host, new Headers(init.headers).get("PRIVATE-TOKEN")]);
+      if (url.pathname.endsWith("/merge_requests")) {
+        pages.push(url.searchParams.get("page") ?? "");
+        if (pages.length === 1)
+          return Response.json([], { headers: { link: '<https://example.invalid/>; rel="next"' } });
+        return Response.json([
+          {
+            title: "Merged",
+            merged_at: "2026-01-02T00:00:00Z",
+            web_url: "https://gitlab.com/a/b/-/merge_requests/4",
+          },
+        ]);
+      }
+      if (url.pathname.endsWith("/releases"))
+        return Response.json([
+          { tag_name: "private", released_at: "2026-01-02T00:00:00Z", _links: { self: "invalid" } },
+        ]);
+      if (url.pathname.endsWith("/pipelines")) return new Response("private", { status: 403 });
+      return Response.json([]);
+    }),
+  );
+  const data = await new GitLabConnector(
+    GitLabConfig.parse({ project: "123" }),
+    "test",
+  ).fetchSafely(new Date("2026-01-01"));
+  expect(data.warnings).toEqual(["releases: unavailable", "pipelines: unavailable"]);
+  expect(requests).toEqual(Array(7).fill(["gitlab.com", "test"]));
+  expect(pages).toEqual(["1", "2"]);
+  expect(data.merged_prs).toHaveLength(1);
+  expect(data.error_message).toBeNull();
+});
+
+it("keeps completed items when Azure blocker and merge access fails", async () => {
+  let calls = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => {
+      if (url.pathname.endsWith("/wiql") && calls++ === 0)
+        return Response.json({ workItems: [{ id: 42 }] });
+      if (url.pathname.endsWith("/workitemsbatch"))
+        return Response.json({
+          value: [
+            {
+              fields: {
+                "System.Id": 42,
+                "Microsoft.VSTS.Common.StateChangeDate": "2026-04-18T00:00:00Z",
+              },
+            },
+          ],
+        });
+      return new Response("denied", { status: 403 });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetchSafely(new Date("2026-04-16"));
+  expect(set.error_message).toBeNull();
+  expect(set.completed_work_items).toHaveLength(1);
+  expect(set.warnings).toEqual(["opened: unavailable", "merged: unavailable"]);
+});
+
+it("warns when any Azure measurement exceeds its collection limit", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      if (url.pathname.endsWith("/wiql"))
+        return Response.json({
+          workItems: Array.from(
+            { length: String(init.body).includes("Blocked") ? 101 : 201 },
+            (_, id) => ({ id }),
+          ),
+        });
+      if (url.pathname.endsWith("/pullrequests"))
+        return Response.json({
+          value: Array.from(
+            { length: Number(url.searchParams.get("$top")) },
+            (_, pullRequestId) => ({ pullRequestId, closedDate: "2026-04-18T00:00:00Z" }),
+          ),
+        });
+      return Response.json({ value: [] });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetch(new Date("2026-04-16"));
+  expect(set.merged_prs).toHaveLength(100);
+  expect(set.warnings).toEqual([
+    "closed: item limit reached",
+    "opened: item limit reached",
+    "merged: item limit reached",
+  ]);
+});
+
+it.each([true, false])("checks for a remaining GitHub page (has more %s)", async (hasMore) => {
+  let pages = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => {
+      if (!url.pathname.endsWith("/pulls")) return Response.json([]);
+      pages++;
+      const headers = new Headers();
+      if (pages < 10 || hasMore)
+        headers.set(
+          "link",
+          `<https://api.github.com/repos/org/app/pulls?page=${pages + 1}>; rel="next"`,
+        );
+      return Response.json(
+        [
+          {
+            title: "Merged",
+            html_url: `https://github.com/org/app/pull/${pages}`,
+            merged_at: "2026-04-18T12:00:00Z",
+          },
+        ],
+        { headers },
+      );
+    }),
+  );
+  const connector = new GitHubConnector(GitHubConfig.parse({ repo: "org/app" }), "test");
+  const result = await connector.fetch(new Date("2026-04-16"));
+  expect(pages).toBe(10);
+  expect(result.merged_prs).toHaveLength(10);
+  expect(result.warnings).toEqual(hasMore ? ["merged: page limit reached"] : []);
+});
+
+it("does not count Azure edits as completions", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      requests.push(String(init.body));
+      if (url.pathname.endsWith("/wiql") && !String(init.body).includes("Blocked"))
+        return Response.json({ workItems: [{ id: 1 }, { id: 2 }] });
+      if (url.pathname.endsWith("/workitemsbatch")) {
+        const fields = {
+          "System.WorkItemType": "Bug",
+          "System.ChangedDate": "2026-04-18T12:00:00Z",
+        };
+        return Response.json({
+          value: [
+            {
+              fields: {
+                ...fields,
+                "System.Id": 1,
+                "Microsoft.VSTS.Common.StateChangeDate": "2026-04-01T12:00:00Z",
+              },
+            },
+            { fields: { ...fields, "System.Id": 2 } },
+          ],
+        });
+      }
+      return Response.json({ value: [] });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetch(new Date("2026-04-16"));
+  expect(requests[0]).toContain("Microsoft.VSTS.Common.StateChangeDate");
+  expect(requests[1]).toContain("Microsoft.VSTS.Common.StateChangeDate");
+  expect(set.completed_work_items).toHaveLength(0);
+  expect(set.warnings).toEqual(["closed: missing state change date"]);
 });

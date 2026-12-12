@@ -1,0 +1,12 @@
+[
+  {
+    "id": 12,
+    "status": "success",
+    "ref": "main",
+    "web_url": "https://gitlab.com/team/sub/app/-/pipelines/12"
+  },
+  {
+    "id": 13,
+    "status": "running"
+  }
+]

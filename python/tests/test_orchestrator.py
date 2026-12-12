@@ -149,8 +149,9 @@ async def test_run_aura_direct_pipeline_rewrites_brief_metadata(tmp_path, monkey
     )
 
     assert brief.project == "demo"
-    assert brief.confidence == "high"
-    assert brief.kpi_scorecard.overall_confidence == "high"
+    assert brief.confidence == "medium"
+    assert brief.kpi_scorecard.overall_confidence == "medium"
+    assert brief.kpi_scorecard.scores[0].value is None
     assert brief.connector_warnings == ["github: rate limited"]
 
 
