@@ -11,6 +11,8 @@ import {
 } from "./base.js";
 
 const API_VERSION = "7.1";
+const completedStates = new Set(["Done", "Closed", "Resolved"]);
+const completedWiql = [...completedStates].map((state) => `'${state}'`).join(", ");
 const PIPELINE_RESULTS = new Set([
   "succeeded",
   "failed",
@@ -98,24 +100,30 @@ export class AzureDevOpsConnector {
       query:
         "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.AssignedTo], [Microsoft.VSTS.Common.StateChangeDate] " +
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
-        "AND [System.State] IN ('Done', 'Closed', 'Resolved') " +
+        `AND [System.State] IN (${completedWiql}) ` +
         `AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today-${days} ORDER BY [Microsoft.VSTS.Common.StateChangeDate] DESC`,
     };
     try {
-      const completed = (await this.post("/_apis/wit/wiql", wiql)).workItems ?? [];
+      const { workItems: completed = [], asOf } = await this.post("/_apis/wit/wiql", wiql);
       if (completed.length > 200) set.warnings.push("closed: item limit reached");
       const ids = completed.slice(0, 200).map((w: Json) => w.id);
       if (ids.length) {
         const fields = [
+          "System.State",
           "System.Id",
           "System.Title",
           "System.WorkItemType",
           "System.AssignedTo",
           "Microsoft.VSTS.Common.StateChangeDate",
         ];
-        const batch = await this.post("/_apis/wit/workitemsbatch", { ids, fields });
+        const batch = await this.post("/_apis/wit/workitemsbatch", { ids, fields, asOf });
         for (const wi of batch.value ?? []) {
           const f = wi.fields ?? {};
+          if (!completedStates.has(f["System.State"])) {
+            const warning = "closed: unconfirmed completion state";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
           const changed = f["Microsoft.VSTS.Common.StateChangeDate"];
           if (!changed) {
             const warning = "closed: missing state change date";
@@ -148,21 +156,29 @@ export class AzureDevOpsConnector {
       query:
         "SELECT [System.Id], [System.Title], [System.CreatedDate] " +
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
-        "AND [System.Tags] CONTAINS 'Blocked' AND [System.State] <> 'Closed'",
+        `AND [System.Tags] CONTAINS 'Blocked' AND [System.State] NOT IN (${completedWiql})`,
     };
     await optional(
       () => set.warnings.push("opened: unavailable"),
       async () => {
-        const blocked = (await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [];
+        const { workItems: blocked = [], asOf } = await this.post("/_apis/wit/wiql", blockedWiql);
         if (blocked.length > 100) set.warnings.push("opened: item limit reached");
         const ids = blocked.slice(0, 100).map((w: Json) => w.id);
         if (!ids.length) return;
         const batch = await this.post("/_apis/wit/workitemsbatch", {
           ids,
-          fields: ["System.Id", "System.Title", "System.CreatedDate"],
+          asOf,
+          fields: ["System.Id", "System.Title", "System.CreatedDate", "System.State"],
         });
         for (const wi of batch.value ?? []) {
           const f = wi.fields ?? {};
+          const state = f["System.State"];
+          if (typeof state !== "string" || !state.trim()) {
+            const warning = "opened: missing work item state";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
+          if (completedStates.has(state)) continue;
           const created = f["System.CreatedDate"];
           if (!created) continue;
           set.open_blockers.push({

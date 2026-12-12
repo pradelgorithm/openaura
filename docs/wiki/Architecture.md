@@ -59,7 +59,9 @@ use project-specific definitions. The built-ins keep the same definitions across
 Merges and closed items count from the start instant up to, but excluding, the end instant.
 Azure queries pull requests by closure date. For completed work items it uses the transition
 into the current Done, Closed or Resolved state. Later edits do not count as completions.
-Missing transition timestamps make the closed count unavailable. GitHub warns if ten pages
+The blocker query excludes all three completed states. Each work item batch uses
+its own query timestamp when Azure supplies one. A missing transition timestamp or
+unconfirmed completion state makes the closed count unavailable. GitHub warns if ten pages
 leave more potential merges, closed issues or explicit blockers to count.
 Azure limits collection to 200 completed items, 100 blockers and 100 merges per selected
 repository. If results exceed a limit, the affected metrics show `no_signal` and are excluded

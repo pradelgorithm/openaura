@@ -2,8 +2,8 @@
 
 ## 1. Azure work items
 
-- [ ] 1.1 Align completed and blocked filters and bind batch reads to WIQL snapshots in both clients.
-- [ ] 1.2 Test tagged completed items, open items and state changes between requests.
+- [x] 1.1 Align completed and blocked filters and bind batch reads to WIQL snapshots in both clients.
+- [x] 1.2 Test tagged completed items, open items and state changes between requests.
 
 ## 2. Weekly history
 

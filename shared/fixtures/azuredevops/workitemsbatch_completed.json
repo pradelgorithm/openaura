@@ -5,6 +5,7 @@
       "id": 1001,
       "fields": {
         "System.Id": 1001,
+        "System.State": "Done",
         "System.Title": "Wire auth middleware",
         "System.WorkItemType": "User Story",
         "System.AssignedTo": {"displayName": "Alice"},
@@ -15,6 +16,7 @@
       "id": 1002,
       "fields": {
         "System.Id": 1002,
+        "System.State": "Resolved",
         "System.Title": "Fix memory leak in worker",
         "System.WorkItemType": "Bug",
         "System.AssignedTo": {"displayName": "Bob"},
