@@ -13,4 +13,4 @@
 
 ## 3. Brief layout
 
-- [ ] 3.1 Put actionable decisions first, preserve empty reports, and verify both renderers and the offline demo.
+- [x] 3.1 Put actionable decisions first, preserve empty reports, and verify both renderers and the offline demo.

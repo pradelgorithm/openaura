@@ -9,6 +9,10 @@ confidence: high
 
 **2026-04-10 → 2026-04-17** · confidence `high` · generated 2026-04-17T17:00:00Z
 
+## Decisions needed
+
+- Delay the pilot until the retry fix ships?
+
 ## Executive summary
 
 The team shipped offline maps. A sync failure still blocks the pilot.
@@ -38,10 +42,6 @@ A timeout during download can leave a device without a map.
 
 **Evidence:**
 - [Issue 42](https://example.org/harbor/issues/42) (demo)
-
-## Decisions needed
-
-- Delay the pilot until the retry fix ships?
 
 ## Next focus
 

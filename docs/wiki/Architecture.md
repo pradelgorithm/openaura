@@ -78,6 +78,12 @@ skip this comparison. Weekly runs keep `YYYY-MM-DD-<project>-brief.md`. On-merge
 write `YYYY-MM-DD-<project>.on-merge-brief.md` so they cannot replace the weekly snapshot.
 Both writers finish the new report in the output folder before atomically replacing the old one.
 
+## Reading the brief
+
+When a decision is pending, **Decisions needed** comes first, above the executive
+summary and sprint activity. All decisions stay in their original order. With no
+decisions pending, the brief starts with the executive summary.
+
 ## One contract, two languages
 
 ```text
