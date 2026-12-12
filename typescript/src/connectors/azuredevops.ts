@@ -11,6 +11,8 @@ import {
 } from "./base.js";
 
 const API_VERSION = "7.1";
+const completedStates = new Set(["Done", "Closed", "Resolved"]);
+const completedWiql = [...completedStates].map((state) => `'${state}'`).join(", ");
 const PIPELINE_RESULTS = new Set([
   "succeeded",
   "failed",
@@ -83,6 +85,7 @@ export class AzureDevOpsConnector {
   async fetch(since: Date): Promise<SignalSetType> {
     const set: Json = {
       source: this.source,
+      warnings: [],
       merged_prs: [],
       open_blockers: [],
       completed_work_items: [],
@@ -95,28 +98,39 @@ export class AzureDevOpsConnector {
     const days = Math.max(1, Math.floor((Date.now() - sinceMs) / 86_400_000) || 1);
     const wiql = {
       query:
-        "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.AssignedTo], [System.ChangedDate] " +
+        "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.AssignedTo], [Microsoft.VSTS.Common.StateChangeDate] " +
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
-        "AND [System.State] IN ('Done', 'Closed', 'Resolved') " +
-        `AND [System.ChangedDate] >= @Today-${days} ORDER BY [System.ChangedDate] DESC`,
+        `AND [System.State] IN (${completedWiql}) ` +
+        `AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today-${days} ORDER BY [Microsoft.VSTS.Common.StateChangeDate] DESC`,
     };
     try {
-      const ids = ((await this.post("/_apis/wit/wiql", wiql)).workItems ?? [])
-        .map((w: Json) => w.id)
-        .slice(0, 200);
+      const { workItems: completed = [], asOf } = await this.post("/_apis/wit/wiql", wiql);
+      if (completed.length > 200) set.warnings.push("closed: item limit reached");
+      const ids = completed.slice(0, 200).map((w: Json) => w.id);
       if (ids.length) {
         const fields = [
+          "System.State",
           "System.Id",
           "System.Title",
           "System.WorkItemType",
           "System.AssignedTo",
-          "System.ChangedDate",
+          "Microsoft.VSTS.Common.StateChangeDate",
         ];
-        const batch = await this.post("/_apis/wit/workitemsbatch", { ids, fields });
+        const batch = await this.post("/_apis/wit/workitemsbatch", { ids, fields, asOf });
         for (const wi of batch.value ?? []) {
           const f = wi.fields ?? {};
-          const changed = f["System.ChangedDate"];
-          if (!changed) continue;
+          if (!completedStates.has(f["System.State"])) {
+            const warning = "closed: unconfirmed completion state";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
+          const changed = f["Microsoft.VSTS.Common.StateChangeDate"];
+          if (!changed) {
+            const warning = "closed: missing state change date";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
+          if (Date.parse(changed) < sinceMs) continue;
           const assigned = f["System.AssignedTo"];
           set.completed_work_items.push({
             id: Number(f["System.Id"]),
@@ -142,59 +156,77 @@ export class AzureDevOpsConnector {
       query:
         "SELECT [System.Id], [System.Title], [System.CreatedDate] " +
         `FROM WorkItems WHERE [System.TeamProject] = '${project}' ` +
-        "AND [System.Tags] CONTAINS 'Blocked' AND [System.State] <> 'Closed'",
+        `AND [System.Tags] CONTAINS 'Blocked' AND [System.State] NOT IN (${completedWiql})`,
     };
-    await optional(async () => {
-      const ids = ((await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [])
-        .map((w: Json) => w.id)
-        .slice(0, 100);
-      if (!ids.length) return;
-      const batch = await this.post("/_apis/wit/workitemsbatch", {
-        ids,
-        fields: ["System.Id", "System.Title", "System.CreatedDate"],
-      });
-      for (const wi of batch.value ?? []) {
-        const f = wi.fields ?? {};
-        const created = f["System.CreatedDate"];
-        if (!created) continue;
-        set.open_blockers.push({
-          title: f["System.Title"] ?? "",
-          url: this.workItemUrl(Number(f["System.Id"])),
-          created_at: created,
-          age_days: Math.floor((Date.now() - Date.parse(created)) / 86_400_000),
-          label_or_tag: "Blocked",
-          source: this.source,
+    await optional(
+      () => set.warnings.push("opened: unavailable"),
+      async () => {
+        const { workItems: blocked = [], asOf } = await this.post("/_apis/wit/wiql", blockedWiql);
+        if (blocked.length > 100) set.warnings.push("opened: item limit reached");
+        const ids = blocked.slice(0, 100).map((w: Json) => w.id);
+        if (!ids.length) return;
+        const batch = await this.post("/_apis/wit/workitemsbatch", {
+          ids,
+          asOf,
+          fields: ["System.Id", "System.Title", "System.CreatedDate", "System.State"],
         });
-      }
-    });
-
-    // ── Completed PRs across configured repos ────────────────────────────────
-    for (const repo of this.config.repos) {
-      await optional(async () => {
-        const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
-          "searchCriteria.status": "completed",
-          "searchCriteria.minTime": since.toISOString(),
-          $top: 100,
-        });
-        for (const pr of prs.value ?? []) {
-          if (!pr.closedDate || Date.parse(pr.closedDate) < sinceMs) continue;
-          set.merged_prs.push({
-            title: pr.title ?? "",
-            author: pr.createdBy?.displayName ?? "unknown",
-            merged_at: pr.closedDate,
-            url: href(
-              `https://dev.azure.com/${this.org}/${this.project}/_git/${repo}/pullrequest/${pr.pullRequestId}`,
-            ),
-            labels: (pr.labels ?? []).map((l: Json) => l.name ?? ""),
+        for (const wi of batch.value ?? []) {
+          const f = wi.fields ?? {};
+          const state = f["System.State"];
+          if (typeof state !== "string" || !state.trim()) {
+            const warning = "opened: missing work item state";
+            if (!set.warnings.includes(warning)) set.warnings.push(warning);
+            continue;
+          }
+          if (completedStates.has(state)) continue;
+          const created = f["System.CreatedDate"];
+          if (!created) continue;
+          set.open_blockers.push({
+            title: f["System.Title"] ?? "",
+            url: this.workItemUrl(Number(f["System.Id"])),
+            created_at: created,
+            age_days: Math.floor((Date.now() - Date.parse(created)) / 86_400_000),
+            label_or_tag: "Blocked",
             source: this.source,
           });
         }
-      });
+      },
+    );
+
+    // ── Completed PRs across configured repos ────────────────────────────────
+    for (const repo of this.config.repos) {
+      await optional(
+        () => set.warnings.push("merged: unavailable"),
+        async () => {
+          const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
+            "searchCriteria.status": "completed",
+            "searchCriteria.queryTimeRangeType": "closed",
+            "searchCriteria.minTime": since.toISOString(),
+            $top: 101,
+          });
+          const requests = prs.value ?? [];
+          if (requests.length > 100) set.warnings.push("merged: item limit reached");
+          for (const pr of requests.slice(0, 100)) {
+            if (!pr.closedDate || Date.parse(pr.closedDate) < sinceMs) continue;
+            set.merged_prs.push({
+              title: pr.title ?? "",
+              author: pr.createdBy?.displayName ?? "unknown",
+              merged_at: pr.closedDate,
+              created_at: pr.creationDate ?? null,
+              url: href(
+                `https://dev.azure.com/${this.org}/${this.project}/_git/${repo}/pullrequest/${pr.pullRequestId}`,
+              ),
+              labels: (pr.labels ?? []).map((l: Json) => l.name ?? ""),
+              source: this.source,
+            });
+          }
+        },
+      );
     }
 
     // ── Current iteration (sprint snapshot) ──────────────────────────────────
     const team = this.config.team ? `/${this.config.team}` : "";
-    await optional(async () => {
+    await optional(null, async () => {
       const current = (
         await this.get(`${team}/_apis/work/teamsettings/iterations`, { $timeframe: "current" })
       ).value?.[0];
@@ -216,7 +248,7 @@ export class AzureDevOpsConnector {
     });
 
     // ── Pipeline runs ────────────────────────────────────────────────────────
-    await optional(async () => {
+    await optional(null, async () => {
       for (const pipeline of (await this.get("/_apis/pipelines", { $top: 50 })).value ?? []) {
         const runs = await this.get(`/_apis/pipelines/${pipeline.id}/runs`, { $top: 20 });
         for (const run of runs.value ?? []) {
@@ -244,10 +276,14 @@ export class AzureDevOpsConnector {
 }
 
 /** Run an optional section: HTTP failures are skipped, anything else still fails the connector. */
-async function optional(section: () => Promise<void>): Promise<void> {
+async function optional(
+  onFailure: (() => void) | null,
+  section: () => Promise<void>,
+): Promise<void> {
   try {
     await section();
   } catch (err) {
     if (!isHttpError(err)) throw err;
+    onFailure?.();
   }
 }

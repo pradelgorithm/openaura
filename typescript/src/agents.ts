@@ -16,6 +16,7 @@ import { z } from "zod";
 import { AzureDevOpsConnector } from "./connectors/azuredevops.js";
 import { ConnectorError, errorSet } from "./connectors/base.js";
 import { GitHubConnector } from "./connectors/github.js";
+import { GitLabConnector } from "./connectors/gitlab.js";
 import {
   type AuraConfig,
   Brief,
@@ -127,6 +128,14 @@ export function agentInstructions(): string {
   return instructions;
 }
 
+export async function fetchGitLab(deps: AuraDeps): Promise<SignalSet> {
+  const cfg = deps.config.signals.gitlab;
+  if (!cfg) return errorSet("gitlab", "gitlab connector not configured");
+  const token = deps.env[cfg.token_env];
+  if (!token) return errorSet("gitlab", "missing GitLab token");
+  return new GitLabConnector(cfg, token).fetchSafely(deps.periodStart);
+}
+
 export async function fetchGitHub(deps: AuraDeps): Promise<SignalSet> {
   const cfg = deps.config.signals.github;
   if (!cfg) return errorSet("github", "github connector not configured");
@@ -166,6 +175,7 @@ export async function gatherSignalsDirect(
   gathered: Gathered = new Map(),
 ): Promise<SignalsBundleType> {
   const sets = await Promise.all([
+    ...(deps.config.signals.gitlab ? [gathered.get("gitlab") ?? fetchGitLab(deps)] : []),
     ...(deps.config.signals.github ? [gathered.get("github") ?? fetchGitHub(deps)] : []),
     ...(deps.config.signals.azuredevops
       ? [gathered.get("azuredevops") ?? fetchAzureDevOps(deps)]
@@ -195,6 +205,11 @@ export async function gather(
     prompt: renderPrompt("gather"),
     maxRetries: MAX_RETRIES,
     tools: {
+      fetch_gitlab: tool({
+        description: "Fetch merge requests, issues, commits, releases and pipelines from GitLab.",
+        inputSchema: z.object({}),
+        execute: () => keep(fetchGitLab),
+      }),
       fetch_github: tool({
         description: "Fetch signals from GitHub for the reporting period. Returns a short status.",
         inputSchema: z.object({}),

@@ -34,6 +34,7 @@
   "merged_prs": [
     {
       "author": "alice",
+      "created_at": null,
       "labels": [
         "infra"
       ],
@@ -44,6 +45,7 @@
     },
     {
       "author": "bob",
+      "created_at": null,
       "labels": [
         "documentation"
       ],
@@ -73,5 +75,6 @@
     }
   ],
   "source": "github",
-  "sprint_snapshot": null
+  "sprint_snapshot": null,
+  "warnings": []
 }

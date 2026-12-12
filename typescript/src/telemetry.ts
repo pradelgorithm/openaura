@@ -63,7 +63,9 @@ export function properties(config: AuraConfig, run: RunFacts): Record<string, un
     model_provider: pub ? provider : "other",
     model: pub && model.length <= 100 && pub.test(model) ? model : "custom",
     trigger: run.trigger,
-    sources: (["azuredevops", "github"] as const).filter((s) => config.signals[s] != null),
+    sources: (["azuredevops", "github", "gitlab"] as const).filter(
+      (s) => config.signals[s] != null,
+    ),
     kpi_count: config.kpis.length,
     custom_kpi_count: config.custom_kpis.length,
     dry_run: run.dryRun,

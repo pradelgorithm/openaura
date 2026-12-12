@@ -15,6 +15,9 @@ It ships as one CLI in two languages, with the same config, prompts, template an
 | Agents on | Pydantic AI | Vercel AI SDK |
 
 ```bash
+aura demo                # preview a fictional brief offline
+aura init                # create a config and CI starter
+aura doctor              # probe source access without a model call
 aura validate            # check config and env vars, no API calls
 aura run                 # gather → score → summarize, write the brief
 aura run --dry-run       # print the brief JSON instead
@@ -27,11 +30,12 @@ Without a global install, prefix each command with `npx openaura`, for example `
 
 - [[Architecture]]: how the pipeline works and how two languages stay identical
 - [[Configuration]]: `aura.config.yml`, models, keys, token scopes, exit codes
-- [[Running in CI|Running-in-CI]]: GitHub Actions and Azure Pipelines
+- [[Running in CI|Running-in-CI]]: GitHub Actions, GitLab CI/CD and Azure Pipelines
 - [[Development]]: setup, checks, golden files, live tests, OpenSpec
 - [[Releasing]]: how a release is cut, approved and published
 - [[Telemetry]]: the pseudonymous usage event and how to turn it off
 - [[Security and Supply Chain|Security-and-Supply-Chain]]: what protects users and the build
+- [[Security Assurance|Security-Assurance]]: threat model, trust boundaries and limits
 - [[Repository Rules|Repository-Rules]]: branch, tag and merge rules
 
 These pages are generated from [`docs/wiki/`](https://github.com/pradelgorithm/openaura/tree/main/docs/wiki)

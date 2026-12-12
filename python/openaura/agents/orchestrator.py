@@ -14,6 +14,8 @@ from openaura.agents.deps import AuraDeps
 from openaura.agents.gatherer import GATHER_PROMPT, build_gatherer, gather_signals_direct
 from openaura.agents.scorer import build_scorer, score_prompt
 from openaura.agents.summarizer import build_summarizer, summarize_prompt
+from openaura.history import annotate, previous_week, scope_id
+from openaura.metrics import measure
 from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig, Trigger
 from openaura.models.signals import SignalsBundle
@@ -95,7 +97,11 @@ async def run_aura(
             )
         except Exception as exc:
             raise AuraRunError("agent", f"scorer failed: {exc}") from exc
-        scorecard = scorecard_result.output
+        scope = scope_id(config, env_map)
+        prior = (
+            previous_week(cwd, config, period_end.date(), scope) if trigger != "on-merge" else None
+        )
+        scorecard = measure(config, signals, scorecard_result.output, prior.values if prior else {})
 
         summarizer = build_summarizer(config.model)
         try:
@@ -114,6 +120,8 @@ async def run_aura(
     brief.generated_at = datetime.now(UTC)
     brief.project = config.project
     brief.kpi_scorecard = scorecard
+    if trigger != "on-merge":
+        annotate(brief, signals, scope, prior)
     return brief
 
 

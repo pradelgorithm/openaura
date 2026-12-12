@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 112 112" role="img" aria-labelledby="title" fill="#0B0B0C">
+  <title id="title">OpenAURA</title>
+  <desc>A reader holding an open book represents the manifesto’s tenth rule, Humans decide.</desc>
+  <style>@media (prefers-color-scheme: dark) { svg { fill: #F4F1EA } }</style>
+  <circle cx="52" cy="17" r="16" fill="#00A5E5"/>
+  <path d="M0 24C18 24 36 32 47 46V95C35 83 18 76 0 76ZM104 24C86 24 68 32 57 46V95C69 83 86 76 104 76Z"/>
+</svg>

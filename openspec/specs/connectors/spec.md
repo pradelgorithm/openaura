@@ -29,3 +29,28 @@ organization-scoped personal access token with read access to work items, code a
 #### Scenario: Reading pipelines
 - **WHEN** the connector lists pipeline runs
 - **THEN** every request carries `api-version=7.1`
+
+### Requirement: GitLab project signals
+Both implementations SHALL collect merged requests, closed issues, open blockers, commits, releases and completed pipelines from a configured GitLab.com project. They MUST confine authenticated requests to that project on the fixed API host and report failures without revealing credentials.
+
+#### Scenario: Nested namespace
+- **WHEN** the GitLab project is a nested group path
+- **THEN** the connector encodes the path as a single API project identifier and counts closed items by their event dates
+
+### Requirement: Complete measurement inputs
+Azure DevOps SHALL use pull request closure dates and work item state transitions. Both CLIs SHALL warn about missing Azure completion timestamps and GitHub page limits that can affect measurements.
+
+#### Scenario: Edited after closure
+- **WHEN** an already closed Azure Bug was edited in the reporting window without a state change
+- **THEN** the edit does not count as a completion
+
+### Requirement: Consistent Azure work item states
+Both clients SHALL exclude Done, Closed and Resolved items from Azure open blockers and use the query's view of work item state when fetching details.
+
+#### Scenario: A completed item keeps its tag
+- **WHEN** a completed item and an active item both retain a Blocked tag
+- **THEN** only the active item can be an open blocker
+
+#### Scenario: An item reopens
+- **WHEN** a completed item reopens between the query and the batch read
+- **THEN** the reopening time cannot become a completion timestamp

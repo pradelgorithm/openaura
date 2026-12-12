@@ -8,3 +8,6 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 # Dependency install scripts never run unless explicitly allowed.
 strictDepBuilds: true
+# tar < 8.0.2 has 18 advisories; @fission-ai/openspec -> skills still asks for ^7.5.22.
+overrides:
+  tar: 8.1.1

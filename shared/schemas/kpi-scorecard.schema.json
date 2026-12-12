@@ -61,6 +61,7 @@
             "up",
             "down",
             "flat",
+            "baseline",
             "no_signal"
           ],
           "title": "Trend",

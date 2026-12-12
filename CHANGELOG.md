@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/pradelgorithm/openaura/compare/v0.3.0...v0.3.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* attach the Sigstore bundles to the GitHub Release again ([#30](https://github.com/pradelgorithm/openaura/issues/30)) ([60a2cd7](https://github.com/pradelgorithm/openaura/commit/60a2cd7ed5384125605d358b4c7b193bfdbe2a9a))
+* gather signals from the connector tools, never from model output ([#32](https://github.com/pradelgorithm/openaura/issues/32)) ([1246577](https://github.com/pradelgorithm/openaura/commit/12465776dba2a1adbcc0f4099ac0daac43449ab0))
+
 ## [0.3.0](https://github.com/pradelgorithm/openaura/compare/v0.2.0...v0.3.0) (2026-12-11)
 
 

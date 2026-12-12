@@ -1,0 +1,67 @@
+{
+  "closed_issues": [
+    {
+      "assignee": null,
+      "closed_at": "2026-04-17T03:00:00Z",
+      "labels": [
+        "bug"
+      ],
+      "source": "gitlab",
+      "title": "Fix",
+      "url": "https://gitlab.com/team/sub/app/-/issues/6"
+    }
+  ],
+  "commits": [
+    {
+      "author": "tester",
+      "message": "Feature",
+      "sha": "abcdef1",
+      "source": "gitlab",
+      "timestamp": "2026-04-17T03:00:00Z",
+      "url": "https://gitlab.com/team/sub/app/-/commit/abcdef123"
+    }
+  ],
+  "completed_work_items": [],
+  "error_message": null,
+  "merged_prs": [
+    {
+      "author": "tester",
+      "created_at": "2026-04-16T00:00:00Z",
+      "labels": [],
+      "merged_at": "2026-04-17T03:00:00Z",
+      "source": "gitlab",
+      "title": "Merge feature",
+      "url": "https://gitlab.com/team/sub/app/-/merge_requests/1"
+    }
+  ],
+  "open_blockers": [
+    {
+      "created_at": "2026-04-16T00:00:00Z",
+      "label_or_tag": "blocker",
+      "source": "gitlab",
+      "title": "Blocked",
+      "url": "https://gitlab.com/team/sub/app/-/issues/9"
+    }
+  ],
+  "pipeline_runs": [
+    {
+      "finish_time": "2026-04-17T03:00:00Z",
+      "pipeline_name": "main",
+      "result": "succeeded",
+      "source": "gitlab",
+      "url": "https://gitlab.com/team/sub/app/-/pipelines/12"
+    }
+  ],
+  "releases": [
+    {
+      "name": "v1",
+      "published_at": "2026-04-17T03:00:00Z",
+      "source": "gitlab",
+      "tag": "v1",
+      "url": "https://gitlab.com/team/sub/app/-/releases/v1"
+    }
+  ],
+  "source": "gitlab",
+  "sprint_snapshot": null,
+  "warnings": []
+}

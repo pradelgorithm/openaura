@@ -136,3 +136,35 @@ async def test_an_issue_labelled_blocker_and_bug_is_one_blocker():
     assert [(str(b.url), b.label_or_tag) for b in signals.open_blockers] == [
         ("https://github.com/o/r/issues/9", "blocker")
     ]
+
+
+@pytest.mark.parametrize("has_more", [True, False])
+async def test_warn_only_if_merge_pages_remain(has_more):
+    pages = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if not request.url.path.endswith("/pulls"):
+            return httpx.Response(200, json=[])
+        pages.append(request.url)
+        headers = {}
+        if len(pages) < 10 or has_more:
+            headers["link"] = (
+                f'<https://api.github.com/repos/org/app/pulls?page={len(pages) + 1}>; rel="next"'
+            )
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "title": "Merged",
+                    "html_url": f"https://github.com/org/app/pull/{len(pages)}",
+                    "merged_at": "2026-04-18T12:00:00Z",
+                }
+            ],
+            headers=headers,
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = GitHubConnector(client, GitHubConfig(repo="org/app"), "test")
+        result = await connector.fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert len(pages) == len(result.merged_prs) == 10
+    assert result.warnings == (["merged: page limit reached"] if has_more else [])

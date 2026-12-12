@@ -7,12 +7,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, HttpUrl
 
-SourceName = Literal["github", "azuredevops"]
+SourceName = Literal["github", "azuredevops", "gitlab"]
 
 
 class MergedPR(BaseModel):
     title: str
     author: str
+    created_at: datetime | None = None
     merged_at: datetime
     url: HttpUrl
     labels: list[str] = Field(default_factory=list)
@@ -87,6 +88,7 @@ class SignalSet(BaseModel):
     source: SourceName
     fetched_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     error_message: str | None = None
+    warnings: list[str] = Field(default_factory=list)
 
     merged_prs: list[MergedPR] = Field(default_factory=list)
     closed_issues: list[ClosedIssue] = Field(default_factory=list)
@@ -128,7 +130,9 @@ class SignalsBundle(BaseModel):
         return next((s for s in self.sets if s.source == source), None)
 
     def warnings(self) -> list[str]:
-        return [f"{s.source}: {s.error_message}" for s in self.sets if s.error_message is not None]
+        return [
+            f"{s.source}: {msg}" for s in self.sets for msg in [s.error_message, *s.warnings] if msg
+        ]
 
     @property
     def all_failed(self) -> bool:

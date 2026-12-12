@@ -1,8 +1,10 @@
 # Default owner for everything.
 *                                              @pradelgorithm
 
-# Locked files — require maintainer review explicitly.
-/openaura/instructions/aura.core.md            @pradelgorithm
-/.github/workflows/                            @pradelgorithm
-/pyproject.toml                                @pradelgorithm
+# Locked files: require maintainer review explicitly.
+/shared/prompts/aura.core.md                   @pradelgorithm
+/.github/                                      @pradelgorithm
+/.coderabbit.yaml                              @pradelgorithm
+/python/pyproject.toml                         @pradelgorithm
+/typescript/package.json                       @pradelgorithm
 /SECURITY.md                                   @pradelgorithm

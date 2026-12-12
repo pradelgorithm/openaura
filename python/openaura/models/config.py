@@ -30,14 +30,22 @@ class AzureDevOpsConfig(BaseModel):
     repos: list[str] = Field(default_factory=list)
 
 
+class GitLabConfig(BaseModel):
+    project: str = Field(
+        pattern=r"^(?:[1-9][0-9]*|[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+)$"
+    )
+    token_env: str = "GITLAB_TOKEN"  # noqa: S105 - variable name
+
+
 class SignalsConfig(BaseModel):
+    gitlab: GitLabConfig | None = None
     github: GitHubConfig | None = None
     azuredevops: AzureDevOpsConfig | None = None
 
     @model_validator(mode="after")
     def _at_least_one_source(self) -> SignalsConfig:
-        if self.github is None and self.azuredevops is None:
-            raise ValueError("signals must enable at least one of: github, azuredevops")
+        if self.github is None and self.azuredevops is None and self.gitlab is None:
+            raise ValueError("signals must enable at least one of: github, azuredevops, gitlab")
         return self
 
 

@@ -77,3 +77,70 @@ directly.
 #### Scenario: The agent calls no tool
 - **WHEN** the agent replies without calling any tool
 - **THEN** every configured source is fetched directly and the run continues
+
+### Requirement: Reproducible measurements
+Both CLIs SHALL derive throughput, cycle time, blockers and bug count from collected evidence in code before summarization. A missing measurement MUST NOT become a model guess.
+
+#### Scenario: Missing start date
+- **WHEN** merge records lack creation dates
+- **THEN** cycle time is unavailable and throughput still counts distinct merges
+
+### Requirement: Local weekly comparison
+Weekly reports SHALL compare numeric measures and identify repeated blocker URLs and decisions against a compatible report ending seven days earlier. Untrusted or missing history MUST NOT prevent a run.
+
+#### Scenario: First week
+- **WHEN** no matching prior report exists
+- **THEN** the brief contains current measurements without invented changes
+
+#### Scenario: Untrusted history
+- **WHEN** a prior weekly report is a symbolic link, a non-regular file or larger than 2 MB
+- **THEN** the CLI skips comparison and processes the current week normally
+
+#### Scenario: Bounded reporting window
+- **WHEN** a merge or completed item falls outside the start-inclusive, end-exclusive reporting period
+- **THEN** built-in measurements exclude it
+
+#### Scenario: Partial Azure results
+- **WHEN** a capped or failed Azure query leaves a section incomplete
+- **THEN** retain successful records, warn and omit the affected measurements from history
+
+#### Scenario: Same-day on-merge run
+- **WHEN** an on-merge run follows a weekly run for the same project and UTC date
+- **THEN** it writes a separate report and the weekly snapshot remains available
+
+#### Scenario: Failed report replacement
+- **WHEN** the writer cannot complete a replacement report
+- **THEN** the previous report remains intact
+
+### Requirement: Same-day weekly history protection
+Both CLIs SHALL preserve a valid same-day weekly report if a new report omits a previously measured built-in KPI or belongs to another source scope.
+
+#### Scenario: A source failed during a rerun
+- **WHEN** a rerun for the same scope loses a numeric measurement
+- **THEN** the CLI writes the new report separately, reports its path, and retains the earlier baseline for next week
+
+#### Scenario: Another scope uses the same filename
+- **WHEN** the existing weekly snapshot identifies a different source scope
+- **THEN** delivery fails with guidance to choose another output folder and the old report remains intact
+
+#### Scenario: Full rerun
+- **WHEN** the same scope supplies every previously measured KPI, including any zero counts
+- **THEN** the new report atomically replaces the weekly report
+
+### Requirement: Decisions first
+The shared Markdown brief SHALL show all requested decisions before the executive summary and sprint activity when a decision is pending.
+
+#### Scenario: Decisions are pending
+- **WHEN** the brief has one or more decisions
+- **THEN** Decisions needed is the first section after the report header and lists each decision once in input order
+
+#### Scenario: No decision is pending
+- **WHEN** the decisions list is empty
+- **THEN** the executive summary remains first and the existing empty decisions section stays below risks
+
+### Requirement: Comparable Azure work item history
+A report with Azure inputs SHALL compare only counts based on compatible blocker and closed-bug measurement rules.
+
+#### Scenario: Upgrading the work item rules
+- **WHEN** an older Azure report used different completion states or observation times
+- **THEN** blocker and closed-bug counts establish fresh baselines and compatible measurements remain available

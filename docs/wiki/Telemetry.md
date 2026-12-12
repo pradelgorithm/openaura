@@ -13,7 +13,7 @@ Event `aura_run`, to the project's PostHog (EU cloud, client IP addresses discar
 | `ci` | `github-actions`, `azure-pipelines`, `gitlab`, `other` or `none` |
 | `model_provider`, `model` | `openrouter`, `anthropic/claude-sonnet-5.5`. Only names from a provider's public model families are sent (`claude-…`, `gpt-<n>…`/`o<n>…`, `gemini-<n>…`/`gemma-<n>…`, OpenRouter `vendor/model`); fine-tunes, deployment names, URLs and anything else are sent as `custom`, unknown providers as `other` |
 | `trigger`, `dry_run`, `exit_code` | `weekly`, `false`, `0` |
-| `sources` | `["github"]` |
+| `sources` | Configured source types only, drawn from `azuredevops`, `github` and `gitlab` |
 | `kpi_count`, `custom_kpi_count` | `4`, `1` |
 
 The event's ID is a **pseudonymous project ID**: the first 16 hex characters of

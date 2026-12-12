@@ -1,8 +1,9 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EXIT_CONFIG, main } from "../src/cli.js";
+import { loadConfig } from "../src/config.js";
 import { sharedText } from "../src/shared.js";
 
 let stdout = "";
@@ -68,5 +69,66 @@ describe("aura", () => {
     expect(stderr).toContain("missing required env vars");
     expect(await main(["deploy"], {})).toBe(EXIT_CONFIG);
     expect(await main(["--nope"], {})).toBe(EXIT_CONFIG);
+  });
+});
+
+describe("onboarding", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it("renders an offline demo without reading config", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const dir = project("signals: [never-echo");
+    expect(await main(["demo"], {}, dir)).toBe(0);
+    expect(stdout).toBe(sharedText("cases/demo/expected.md"));
+    expect(await main(["doctor"], {}, dir)).toBe(1);
+    expect(stderr).not.toContain("never-echo");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["github", "team/app", ".github/workflows/aura.yml"],
+    ["gitlab", "123", ".gitlab-ci.yml"],
+    ["azuredevops", "App", "azure-pipelines.yml"],
+  ])("generates a %s starter and protects both files", async (source, repo, path) => {
+    const dir = mkdtempSync(join(tmpdir(), "aura-cli-"));
+    const args = [
+      "init",
+      "--project",
+      "Demo: Café\u0085test 🚀",
+      "--source",
+      source,
+      "--repo",
+      repo,
+    ];
+    expect(await main(args, {}, dir)).toBe(0);
+    const config = join(dir, "aura.config.yml");
+    expect(loadConfig(config).project).toBe("Demo: Café\u0085test 🚀");
+    expect(readFileSync(join(dir, path), "utf8")).toBe(sharedText(`templates/init/${source}.yml`));
+    writeFileSync(config, "preserve");
+    expect(await main(args, {}, dir)).toBe(1);
+    expect(readFileSync(config, "utf8")).toBe("preserve");
+    unlinkSync(config);
+    expect(await main(args, {}, dir)).toBe(1);
+    expect(existsSync(config)).toBe(false);
+  });
+  it("checks only source access, skips redirects and keeps credentials private", async () => {
+    const dir = project("project: Demo\nsignals:\n  gitlab:\n    project: team/sub/app\n");
+    const env = { GITLAB_TOKEN: "never-echo", ANTHROPIC_API_KEY: "never-echo" };
+    const fetch = vi.fn(async () => new Response("never-echo", { status: 403 }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await main(["doctor"], {}, dir)).toBe(1);
+    expect(await main(["doctor", "--offline"], env, dir)).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await main(["doctor"], env, dir)).toBe(1);
+    expect(stderr).toContain("403");
+    expect(stderr + stdout).not.toContain("never-echo");
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(fetch).toHaveBeenCalledWith(
+      "https://gitlab.com/api/v4/projects/team%2Fsub%2Fapp/issues?per_page=1",
+      expect.objectContaining({ redirect: "manual" }),
+    );
+    fetch.mockImplementation(async () => Response.json([]));
+    expect(await main(["doctor"], env, dir)).toBe(0);
   });
 });

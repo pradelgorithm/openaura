@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Confidence = Literal["high", "medium", "low"]
-Trend = Literal["up", "down", "flat", "no_signal"]
+Trend = Literal["up", "down", "flat", "baseline", "no_signal"]
 
 
 class KPIScore(BaseModel):

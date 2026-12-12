@@ -41,6 +41,7 @@ Python checks run from `python/`:
 TypeScript checks run from `typescript/`:
 
 - Lint, format and types: `pnpm run check` (Biome + `tsc`)
+- Dependency audit (repo root): `pnpm audit`
 - Tests and coverage (includes the `shared/` golden cases): `pnpm exec vitest run --coverage`
 - Package smoke test: `pnpm pack`, then install the tarball outside the checkout and run `aura manifesto`
 

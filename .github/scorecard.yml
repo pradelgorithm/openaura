@@ -1,16 +1,8 @@
 annotations:
   - checks:
-      - code-review
-    reasons:
-      - reason: remediated # main now requires PR review, Code Owner review, and latest-push approval.
-  - checks:
       - pinned-dependencies
     reasons:
-      - reason: not-applicable # OpenAURA is a Python library; CI intentionally resolves package metadata across supported Python versions.
-  - checks:
-      - fuzzing
-    reasons:
-      - reason: not-applicable # Current inputs are typed API fixtures/config models covered by unit tests, not binary/parser surfaces.
+      - reason: not-applicable # The npm package smoke test installs the packed tarball with npm install on purpose: it resolves dependencies fresh, like a user's install. Every other install uses a lockfile.
   - checks:
       - maintained
     reasons:

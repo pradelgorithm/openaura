@@ -25,6 +25,10 @@ signals:
     token_env: GITHUB_TOKEN
     default_branch: main
 
+  # gitlab:
+  #   project: "group/subgroup/repository"  # GitLab.com path or quoted numeric ID
+  #   token_env: GITLAB_TOKEN
+
   # azuredevops:
   #   org_env: AZURE_DEVOPS_ORG
   #   project_env: AZURE_DEVOPS_PROJECT

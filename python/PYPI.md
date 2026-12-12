@@ -20,7 +20,7 @@ This page is the technical package reference. The human/product README lives in 
 
 - Python 3.12 or newer
 - A model key: Anthropic, OpenAI, Google Gemini, or one OpenRouter key for any of them
-- At least one signal connector, currently GitHub or Azure DevOps
+- At least one signal connector, currently GitHub, GitLab.com or Azure DevOps
 
 The project CI verifies Python 3.12, 3.13, 3.14, and 3.15.
 
@@ -81,6 +81,7 @@ the variable names.
 | Google Gemini models | `GOOGLE_API_KEY` |
 | OpenRouter models | `OPENROUTER_API_KEY` |
 | GitHub connector | `GITHUB_TOKEN` |
+| GitLab.com connector | `GITLAB_TOKEN` with `read_api` |
 | Azure DevOps org | `AZURE_DEVOPS_ORG` |
 | Azure DevOps project | `AZURE_DEVOPS_PROJECT` |
 | Azure DevOps token | `AZURE_DEVOPS_TOKEN` |
@@ -95,6 +96,11 @@ Token scopes: a GitHub fine-grained token needs read-only **Pull requests**, **I
 read access to **Work Items**, **Code** and **Build**.
 
 ## CLI
+
+Try `aura demo` offline, then run `aura init` to generate a config and CI starter in a new
+repository. For GitLab.com set `signals.gitlab.project` to a full path or quoted numeric ID.
+`aura doctor` checks source access without invoking a model. To compare built-in metrics
+and recurring blockers or decisions, keep the previous weekly Markdown in the output folder.
 
 ```bash
 aura validate

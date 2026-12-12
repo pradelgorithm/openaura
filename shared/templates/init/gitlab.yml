@@ -1,0 +1,12 @@
+# Use a trusted runner with aura installed. Schedule on the protected default branch.
+weekly-brief:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - aura validate
+    - aura run
+  artifacts:
+    access: maintainer
+    paths:
+      - aura-docs/
+    expire_in: 14 days

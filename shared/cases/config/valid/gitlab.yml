@@ -1,0 +1,4 @@
+project: demo
+signals:
+  gitlab:
+    project: team/sub/app

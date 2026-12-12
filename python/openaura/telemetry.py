@@ -71,7 +71,9 @@ def properties(
         "model_provider": provider if public else "other",
         "model": model if public and len(model) <= 100 and public.fullmatch(model) else "custom",
         "trigger": trigger,
-        "sources": [s for s in ("azuredevops", "github") if getattr(config.signals, s) is not None],
+        "sources": [
+            s for s in ("azuredevops", "github", "gitlab") if getattr(config.signals, s) is not None
+        ],
         "kpi_count": len(config.kpis),
         "custom_kpi_count": len(config.custom_kpis),
         "dry_run": dry_run,

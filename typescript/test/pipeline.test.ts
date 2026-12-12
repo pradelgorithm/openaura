@@ -24,7 +24,10 @@ import {
 import { briefFilename, writeBrief } from "../src/render.js";
 import { GITHUB_ROUTES, serveFixtures } from "./helpers.js";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 vi.spyOn(console, "warn").mockImplementation(() => {});
 
 type MockOptions = NonNullable<ConstructorParameters<typeof MockLanguageModelV4>[0]>;
@@ -79,6 +82,7 @@ const cwd = () => mkdtempSync(join(tmpdir(), "aura-"));
 
 describe("runAura", () => {
   it("runs gather (with a tool call) → score → summarize and stamps the brief", async () => {
+    vi.setSystemTime(new Date("2026-04-23T00:00:00Z"));
     serveFixtures("https://api.github.com", GITHUB_ROUTES);
     const dir = cwd();
     const model = new MockLanguageModelV4({
@@ -96,7 +100,12 @@ describe("runAura", () => {
     // The model saw only the tool's status, never the signals themselves.
     expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain("github: fetched");
     expect(brief.project).toBe("Demo");
-    expect(brief.kpi_scorecard).toEqual(scorecard);
+    expect(brief.kpi_scorecard.scores.map((s) => [s.name, s.value, s.trend])).toEqual([
+      ["throughput", 2, "baseline"],
+      ["cycle_time", null, "no_signal"],
+      ["blockers", 1, "baseline"],
+      ["bug_count", 1, "baseline"],
+    ]);
     expect(brief.confidence).toBe("high");
     expect(brief.period_end).toBe(new Date().toISOString().slice(0, 10));
     expect(Brief.parse(brief)).toEqual(brief);

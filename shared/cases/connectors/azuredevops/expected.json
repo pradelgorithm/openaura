@@ -25,6 +25,7 @@
   "merged_prs": [
     {
       "author": "Alice",
+      "created_at": null,
       "labels": [
         "infra"
       ],
@@ -68,5 +69,6 @@
     "remaining_count": 1,
     "source": "azuredevops",
     "sprint_name": "Sprint 42"
-  }
+  },
+  "warnings": []
 }

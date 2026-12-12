@@ -4,9 +4,10 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Env, modelApiKeyEnvVar } from "./agents.js";
 import { loadConfig } from "./config.js";
-import type { AuraConfig, Trigger } from "./models.js";
+import { type AuraConfig, Brief, type Trigger } from "./models.js";
+import { diagnose, initialize } from "./onboarding.js";
 import { AuraRunError, runAura } from "./orchestrator.js";
-import { writeBrief } from "./render.js";
+import { renderBrief, writeBrief } from "./render.js";
 import { sharedText } from "./shared.js";
 import * as telemetry from "./telemetry.js";
 
@@ -19,11 +20,18 @@ const HELP = `Usage: aura <command> [options]
 OpenAURA — weekly briefs.
 
 Commands:
+  init       Create a config and weekly CI starter without overwriting files.
+  doctor     Check config, environment and source read access without model calls.
+  demo       Print a fictional brief offline, without credentials.
   run        Run the full AURA pipeline and write the brief to the configured folder.
   validate   Validate the config and that required env vars are present. No API calls.
   manifesto  Print the bundled AURA Protocol manifesto.
 
 Options:
+      --project <name> init: project name
+      --source <name>  init: github, gitlab or azuredevops
+      --repo <path>    init: repository path or GitLab project ID (optional on Azure)
+      --offline        doctor: skip connector requests
   -c, --config <path>  Path to aura.config.yml (default: aura.config.yml)
       --dry-run        run: print the brief JSON; don't write to disk
       --trigger <t>    run: override trigger: weekly | on-merge
@@ -46,6 +54,7 @@ export function requiredEnvVars(config: AuraConfig): string[] {
   const names: string[] = [];
   const modelKey = modelApiKeyEnvVar(config.model);
   if (modelKey) names.push(modelKey);
+  if (config.signals.gitlab) names.push(config.signals.gitlab.token_env);
   if (config.signals.github) names.push(config.signals.github.token_env);
   const ado = config.signals.azuredevops;
   if (ado) names.push(ado.org_env, ado.project_env, ado.token_env);
@@ -83,6 +92,54 @@ export async function main(
   const configPath = resolve(cwd, values.config ?? "aura.config.yml");
 
   try {
+    if (command === "demo") {
+      out(`${renderBrief(Brief.parse(JSON.parse(sharedText("templates/demo.json")))).trimEnd()}\n`);
+      return 0;
+    }
+    if (command === "init") {
+      try {
+        const path = await initialize(cwd, values);
+        out(`Created aura.config.yml and ${path}. Set credentials and run aura doctor.\n`);
+        return 0;
+      } catch {
+        err("Init failed. Check your project, source, repository and existing files.");
+        return EXIT_CONFIG;
+      }
+    }
+    if (command === "doctor") {
+      let cfg: AuraConfig;
+      try {
+        cfg = loadConfig(configPath);
+      } catch {
+        err("Missing or invalid configuration.");
+        return EXIT_CONFIG;
+      }
+      const names = requiredEnvVars(cfg);
+      if (
+        !modelApiKeyEnvVar(cfg.model) ||
+        !cfg.model.slice(cfg.model.indexOf(":") + 1).trim() ||
+        names.some((name) => typeof name !== "string" || !/^[A-Za-z_][A-Za-z_0-9]*$/.test(name))
+      ) {
+        err("Check model provider and environment variable names.");
+        return EXIT_CONFIG;
+      }
+      const missing = names.filter((name) => !env[name]?.trim());
+      if (missing.length) {
+        err(`Missing environment variables: ${missing.join(", ")}`);
+        return EXIT_CONFIG;
+      }
+      out("Configuration and environment OK. Model credentials were not tested.\n");
+      if (!values.offline) {
+        const errors = await diagnose(cfg, env);
+        if (errors.length) {
+          for (const message of errors) err(message);
+          err("Check connectivity, token permissions and project access.");
+          return EXIT_CONFIG;
+        }
+        out("Source read checks passed.\n");
+      }
+      return 0;
+    }
     if (command === "manifesto") {
       const text = sharedText("prompts/manifesto.md");
       out(text.endsWith("\n") ? text : `${text}\n`);
@@ -158,7 +215,8 @@ async function runCommand(
     return 0;
   }
   try {
-    out(`wrote brief → ${writeBrief(brief, cwd, cfg.output.folder)}\n`);
+    const path = writeBrief(brief, cwd, cfg.output.folder, trigger === "on-merge");
+    out(`wrote brief → ${path}\n`);
     return 0;
   } catch (e) {
     err(`delivery failed: ${(e as Error).message}`);
@@ -171,6 +229,10 @@ function parse(argv: string[]) {
     args: argv,
     allowPositionals: true,
     options: {
+      project: { type: "string" },
+      source: { type: "string" },
+      repo: { type: "string" },
+      offline: { type: "boolean" },
       config: { type: "string", short: "c" },
       "dry-run": { type: "boolean" },
       trigger: { type: "string" },

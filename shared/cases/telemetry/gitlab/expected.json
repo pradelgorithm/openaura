@@ -1,0 +1,16 @@
+{
+  "properties": {
+    "model_provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "trigger": "weekly",
+    "sources": [
+      "gitlab"
+    ],
+    "kpi_count": 4,
+    "custom_kpi_count": 0,
+    "dry_run": false,
+    "exit_code": 0,
+    "ci": "gitlab"
+  },
+  "distinct_id": "20ab3ed9202676c4"
+}

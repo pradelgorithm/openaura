@@ -1,0 +1,16 @@
+{
+  "config": {
+    "project": "demo",
+    "signals": {
+      "gitlab": {
+        "project": "team/sub/app"
+      }
+    }
+  },
+  "trigger": "weekly",
+  "dry_run": false,
+  "exit_code": 0,
+  "env": {
+    "GITLAB_CI": "true"
+  }
+}
