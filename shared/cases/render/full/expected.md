@@ -9,6 +9,11 @@ confidence: medium
 
 **2026-12-03 → 2026-12-10** · confidence `medium` · generated 2026-12-10T17:00:00Z
 
+## Decisions needed
+
+- Approve the v2 migration window.
+- Choose an owner for the webhook retry fix.
+
 ## Executive summary
 
 Shipped the billing rewrite; one blocker remains.
@@ -43,10 +48,6 @@ Webhook retries fail 3% of the time.
 
 API docs miss the new endpoints.
 
-
-## Decisions needed
-
-- Approve the v2 migration window.
 
 ## Next focus
 

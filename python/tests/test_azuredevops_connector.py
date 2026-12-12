@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import httpx
@@ -159,7 +160,11 @@ async def test_azure_edits_are_not_completions():
         if request.url.path.endswith("/wiql") and b"Blocked" not in request.content:
             return httpx.Response(200, json={"workItems": [{"id": 1}, {"id": 2}]})
         if request.url.path.endswith("/workitemsbatch"):
-            fields = {"System.WorkItemType": "Bug", "System.ChangedDate": "2026-04-18T12:00:00Z"}
+            fields = {
+                "System.State": "Closed",
+                "System.WorkItemType": "Bug",
+                "System.ChangedDate": "2026-04-18T12:00:00Z",
+            }
             return httpx.Response(
                 200,
                 json={
@@ -186,3 +191,79 @@ async def test_azure_edits_are_not_completions():
     assert b"Microsoft.VSTS.Common.StateChangeDate" in requests[1].content
     assert not result.completed_work_items
     assert result.warnings == ["closed: missing state change date"]
+
+
+async def test_azure_work_items_use_their_query_snapshot():
+    requests = []
+    stamps = ["2026-04-20T10:00:00Z", "2026-04-20T10:01:00Z"]
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.method != "POST":
+            return httpx.Response(200, json={"value": []})
+        body = json.loads(request.content)
+        requests.append(body)
+        if "query" in body:
+            blocked = "Blocked" in body["query"]
+            ids = [3, 4, 5, 6] if blocked else [1, 2]
+            return httpx.Response(
+                200, json={"asOf": stamps[int(blocked)], "workItems": [{"id": i} for i in ids]}
+            )
+        states = ["Closed", "Active", "Done", "Closed", "Resolved", "Active"]
+        return httpx.Response(
+            200,
+            json={
+                "value": [
+                    {
+                        "fields": {
+                            "System.Id": i,
+                            "System.State": states[i - 1],
+                            "System.Title": f"Item {i}",
+                            "System.WorkItemType": "Bug",
+                            "System.CreatedDate": "2026-04-10T12:00:00Z",
+                            "Microsoft.VSTS.Common.StateChangeDate": "2026-04-18T12:00:00Z",
+                        }
+                    }
+                    for i in body["ids"]
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        result = await AzureDevOpsConnector(
+            client, AzureDevOpsConfig(), "org", "proj", "test"
+        ).fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert "[System.State] NOT IN ('Done', 'Closed', 'Resolved')" in requests[2]["query"]
+    assert [r["asOf"] for r in requests[1::2]] == stamps
+    assert all("System.State" in r["fields"] for r in requests[1::2])
+    assert [w.id for w in result.completed_work_items] == [1]
+    assert [b.title for b in result.open_blockers] == ["Item 6"]
+    assert result.warnings == ["closed: unconfirmed completion state"]
+
+
+async def test_missing_azure_states_warn_once_per_section():
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/wiql"):
+            return httpx.Response(200, json={"workItems": [{"id": i} for i in range(1, 5)]})
+        if request.url.path.endswith("/workitemsbatch"):
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {"fields": {"System.Id": i, "System.State": state}}
+                        for i, state in enumerate([None, "", "Closed", "Done"], start=1)
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"value": []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        result = await AzureDevOpsConnector(
+            client, AzureDevOpsConfig(), "org", "proj", "test"
+        ).fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert not result.completed_work_items
+    assert not result.open_blockers
+    assert result.warnings == [
+        "closed: unconfirmed completion state",
+        "closed: missing state change date",
+        "opened: missing work item state",
+    ]

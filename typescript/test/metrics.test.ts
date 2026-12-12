@@ -1,5 +1,6 @@
 import {
   constants,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -122,7 +123,67 @@ it("counts only events in the half-open period and omits incomplete values from 
   const partial = measure(cfg, bundle, model, { bug_count: 1 });
   expect(partial.scores[3]?.trend).toBe("no_signal");
   const brief: Brief = Brief.parse(JSON.parse(sharedText("templates/demo.json")));
+  brief.project = cfg.project;
   brief.kpi_scorecard = partial;
   annotate(brief, bundle, "demo", null);
-  expect(JSON.parse(brief.weeklySnapshot ?? "{}").values).toEqual({ throughput: 1, blockers: 0 });
+  expect(JSON.parse(brief.weeklySnapshot ?? "{}").values).toEqual({
+    throughput: 1,
+    blockers_with_azure_v2: 0,
+  });
+  if (!constants.O_NOFOLLOW) return;
+  const cwd = mkdtempSync(join(tmpdir(), "aura-azure-"));
+  const later = new Date("2026-04-24");
+  const path = writeBrief(brief, cwd);
+  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1, blockers: 0 });
+  writeFileSync(path, readFileSync(path, "utf8").replace("blockers_with_azure_v2", "blockers"));
+  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1 });
+  expect(writeBrief(brief, cwd)).toBe(path);
+  expect(previousWeek(cwd, cfg, later, "demo")?.values.blockers).toBe(0);
 });
+
+it.skipIf(!constants.O_NOFOLLOW)(
+  "protects same-day weekly baselines and accepts measured zeros",
+  () => {
+    const cwd = mkdtempSync(join(tmpdir(), "aura-week-"));
+    const cfg = AuraConfig.parse({ project: "Demo", signals: { gitlab: { project: "team/app" } } });
+    const scope = scopeId(cfg, {});
+    const later = new Date("2026-04-24");
+    function deliver(values: Record<string, number>, identity = scope) {
+      const brief = Brief.parse({
+        ...JSON.parse(sharedText("templates/demo.json")),
+        project: cfg.project,
+      });
+      const weeklySnapshot = JSON.stringify({
+        scope: identity,
+        end: brief.period_end,
+        values,
+        blockers: [],
+        decisions: [],
+      });
+      return writeBrief({ ...brief, weeklySnapshot }, cwd);
+    }
+    const values = { throughput: 0, bug_count: 2 };
+    const path = deliver(values);
+    const saved = readFileSync(path);
+    const partial = deliver({ bug_count: 1 });
+    expect(partial).toMatch(/2026-04-17-demo\.partial-brief\.md$/);
+    expect(readFileSync(partial, "utf8").split("<!-- aura-week-v1:").at(-1)).not.toContain(
+      '"throughput"',
+    );
+    expect(readFileSync(path)).toEqual(saved);
+    expect(previousWeek(cwd, cfg, later, scope)?.values).toEqual(values);
+    expect(() => deliver(values, "other-project")).toThrow("another output folder");
+    expect(readFileSync(path)).toEqual(saved);
+    const zeros = { throughput: 0, bug_count: 0 };
+    expect(deliver(zeros)).toBe(path);
+    expect(previousWeek(cwd, cfg, later, scope)?.values).toEqual(zeros);
+
+    const original = join(cwd, "external.md");
+    renameSync(path, original);
+    symlinkSync(original, path);
+    expect(deliver(values)).toBe(path);
+    expect(lstatSync(path).isSymbolicLink()).toBe(false);
+    expect(previousWeek(cwd, cfg, later, scope)?.values).toEqual(values);
+    expect(readFileSync(original, "utf8")).toContain('"bug_count":0');
+  },
+);
