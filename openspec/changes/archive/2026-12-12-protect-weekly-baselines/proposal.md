@@ -29,6 +29,6 @@ No new dependencies, credentials, telemetry, package releases or changes to repo
 
 - Follows: expand-weekly-briefs
 - Supersedes: -
-- PRs: -
+- PRs: #40
 - Source: #37 final CodeRabbit review
 - Status: open

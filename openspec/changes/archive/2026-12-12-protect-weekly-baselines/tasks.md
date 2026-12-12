@@ -1,0 +1,16 @@
+# Tasks
+
+## 1. Azure work items
+
+- [x] 1.1 Align completed and blocked filters and bind batch reads to WIQL snapshots in both clients. (PR #40)
+- [x] 1.2 Test tagged completed items, open items and state changes between requests. (PR #40)
+
+## 2. Weekly history
+
+- [x] 2.1 Protect same-day baselines from reduced measurements and scope collisions in both implementations. (PR #40)
+- [x] 2.2 Test delivery, history lookup, unchanged complete reruns and unsafe input handling. (PR #40)
+- [x] 2.3 Document behavior in the wiki, run package and spec checks. (PR #40)
+
+## 3. Brief layout
+
+- [x] 3.1 Put actionable decisions first, preserve empty reports, and verify both renderers and the offline demo. (PR #40)
