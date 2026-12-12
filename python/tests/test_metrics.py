@@ -3,6 +3,8 @@ import os
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
+
 from openaura.history import annotate, previous_week, scope_id
 from openaura.metrics import measure
 from openaura.models.brief import Brief
@@ -125,3 +127,48 @@ def test_measurement_window_and_incomplete_history():
     annotate(brief, bundle, "demo", None)
     assert brief._weekly_snapshot
     assert json.loads(brief._weekly_snapshot)["values"] == {"throughput": 1, "blockers": 0}
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="safe history opens unavailable")
+def test_same_day_weekly_delivery(tmp_path):
+    cfg = AuraConfig.model_validate(
+        {"project": "Demo", "signals": {"gitlab": {"project": "team/app"}}}
+    )
+    scope = scope_id(cfg, {})
+    later = date(2026, 4, 24)
+
+    def deliver(values, identity=scope):
+        brief = Brief.model_validate_json(shared_text("templates/demo.json"))
+        brief.project = cfg.project
+        brief._weekly_snapshot = json.dumps(
+            {
+                "scope": identity,
+                "end": brief.period_end.isoformat(),
+                "values": values,
+                "blockers": [],
+                "decisions": [],
+            }
+        )
+        return write(brief, tmp_path)
+
+    values = {"throughput": 0, "bug_count": 2}
+    path = deliver(values)
+    saved = path.read_bytes()
+    partial = deliver({"bug_count": 1})
+    assert partial.name == "2026-04-17-demo.partial-brief.md"
+    assert '"throughput"' not in partial.read_text().split("<!-- aura-week-v1:")[-1]
+    assert path.read_bytes() == saved
+    assert previous_week(tmp_path, cfg, later, scope).values == values
+    with pytest.raises(ValueError, match="another output folder"):
+        deliver(values, "other-project")
+    assert path.read_bytes() == saved
+    zeros = {"throughput": 0, "bug_count": 0}
+    assert deliver(zeros) == path
+    assert previous_week(tmp_path, cfg, later, scope).values == zeros
+
+    original = path.rename(tmp_path / "external.md")
+    path.symlink_to(original)
+    with pytest.raises(OSError):
+        deliver(values)
+    assert path.is_symlink()
+    assert '"bug_count": 0' in original.read_text()

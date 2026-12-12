@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import stat
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,7 +14,6 @@ from openaura.metrics import BUILTINS, blockers
 from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig
 from openaura.models.signals import SignalsBundle
-from openaura.output.markdown import dated_filename
 
 PREFIX = "<!-- aura-week-v1:"
 LIMIT = 2_000_000
@@ -46,34 +46,62 @@ def scope_id(cfg: AuraConfig, env: dict[str, str]) -> str:
     return digest(json.dumps(identity, ensure_ascii=False, separators=(",", ":")))
 
 
-def previous_week(cwd: Path, cfg: AuraConfig, end: date, scope: str) -> Snapshot | None:
-    before = (end - timedelta(days=7)).isoformat()
-    folder = cwd / cfg.output.folder
-    path = folder / dated_filename(cfg.project, before)
+def dated_filename(project: str, end: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", project.lower()).strip("-") or "project"
+    return f"{end}-{slug}-brief.md"
+
+
+def _read_snapshot(cwd: Path, folder: str, name: str, end: str) -> Snapshot | None:
+    directory = cwd / folder
+    if directory.resolve() != cwd.resolve() / folder:
+        raise ValueError("Choose an output folder without symbolic links")
+    if not hasattr(os, "O_NOFOLLOW"):
+        return None
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
-        if folder.resolve() != cwd.resolve() / cfg.output.folder or not hasattr(os, "O_NOFOLLOW"):
-            return None
-        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-        with os.fdopen(os.open(path, flags), "rb") as stream:
+        with os.fdopen(os.open(directory / name, flags), "rb") as stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size > LIMIT:
                 return None
             raw = stream.read(LIMIT + 1)
-        if len(raw) > LIMIT:
+        if len(raw) != info.st_size:
             return None
         marker = raw.decode().rstrip().split("\n")[-1]
         if not marker.startswith(PREFIX) or not marker.endswith(" -->"):
             return None
         prior = Snapshot.model_validate_json(marker[len(PREFIX) : -4])
-        if (
-            prior.end == before
-            and prior.scope == scope
-            and all(0 <= v <= 1e9 for v in prior.values.values())
-        ):
+        if prior.end == end and all(0 <= v <= 1e9 for v in prior.values.values()):
             return prior
-    except (OSError, ValueError, RuntimeError):
+    except (FileNotFoundError, ValueError):
         pass
     return None
+
+
+def previous_week(cwd: Path, cfg: AuraConfig, end: date, scope: str) -> Snapshot | None:
+    before = (end - timedelta(days=7)).isoformat()
+    try:
+        prior = _read_snapshot(cwd, cfg.output.folder, dated_filename(cfg.project, before), before)
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return prior if prior and prior.scope == scope else None
+
+
+def weekly_filename(cwd: Path, folder: str, brief: Brief) -> str:
+    end = brief.period_end.isoformat()
+    name = dated_filename(brief.project, end)
+    if not brief._weekly_snapshot:
+        return name
+    prior = _read_snapshot(cwd, folder, name, end)
+    if prior is None:
+        return name
+    current = Snapshot.model_validate_json(brief._weekly_snapshot)
+    if prior.scope != current.scope:
+        raise ValueError(
+            "Weekly report belongs to another project scope. Choose another output folder."
+        )
+    if (prior.values.keys() & BUILTINS) - current.values.keys():
+        return name.removesuffix("-brief.md") + ".partial-brief.md"
+    return name
 
 
 def annotate(brief: Brief, bundle: SignalsBundle, scope: str, prior: Snapshot | None) -> None:

@@ -7,8 +7,8 @@
 
 ## 2. Weekly history
 
-- [ ] 2.1 Protect same-day baselines from reduced measurements and scope collisions in both implementations.
-- [ ] 2.2 Test delivery, history lookup, unchanged complete reruns and unsafe input handling.
+- [x] 2.1 Protect same-day baselines from reduced measurements and scope collisions in both implementations.
+- [x] 2.2 Test delivery, history lookup, unchanged complete reruns and unsafe input handling.
 - [ ] 2.3 Document behavior in the wiki, run package and spec checks, then archive last.
 
 ## 3. Brief layout

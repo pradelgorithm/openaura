@@ -80,6 +80,13 @@ skip this comparison. Weekly runs keep `YYYY-MM-DD-<project>-brief.md`. On-merge
 write `YYYY-MM-DD-<project>.on-merge-brief.md` so they cannot replace the weekly snapshot.
 Both writers finish the new report in the output folder before atomically replacing the old one.
 
+If a same-day rerun loses a previously measured built-in KPI, the CLI writes
+`YYYY-MM-DD-<project>.partial-brief.md` and prints its path. The weekly report stays
+available for next week's comparison. A measured zero counts as a value. A rerun
+with all the previous measurements replaces the weekly report. If the existing
+weekly marker identifies a different project or source configuration, delivery stops.
+Choose another `output.folder` for that project.
+
 ## Reading the brief
 
 When a decision is pending, **Decisions needed** comes first, above the executive
