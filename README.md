@@ -1,13 +1,13 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
 
-<img src="brandbook/openaura-logo.svg" alt="Open AURA" width="420">
+<a href="https://openaura.org/"><img src="brandbook/openaura-logo.svg" alt="OpenAURA" width="360"></a>
 
-**Agentic Updates, Reviews, and Accountability**
+**A weekly project brief you can verify.**
 
 Turn GitHub and Azure DevOps activity into a weekly Markdown brief with links to the work.
 
-[Website](https://openaura.org/) · [Example brief](shared/cases/render/full/expected.md) · [Quick start](#quick-start) · [Run in CI](#run-in-ci) · [Wiki](https://github.com/pradelgorithm/openaura/wiki)
+[Read a sample](https://openaura.org/#brief-title) · [Quick start](#quick-start) · [Run in CI](#run-in-ci) · [Manifesto](MANIFESTO.md) · [Wiki](https://github.com/pradelgorithm/openaura/wiki)
 
 [![PyPI](https://img.shields.io/pypi/v/open-aura?logo=pypi)](https://pypi.org/project/open-aura/)
 [![npm](https://img.shields.io/npm/v/openaura?logo=npm)](https://www.npmjs.com/package/openaura)
@@ -15,18 +15,28 @@ Turn GitHub and Azure DevOps activity into a weekly Markdown brief with links to
 [![Coverage](https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg)](https://codecov.io/gh/pradelgorithm/openaura)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-lightgrey)](LICENSE)
 
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18025/badge)](https://www.bestpractices.dev/en/projects/18025)
-[![OpenSSF Silver progress](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bestpractices.dev%2Fen%2Fprojects%2F18025.json&query=%24.badge_percentage_1&label=OpenSSF%20Silver%20progress&suffix=%25&color=lightgrey)](https://www.bestpractices.dev/en/projects/18025/silver)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge)](https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura)
-[![CodeQL](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml)
-
 </div>
+
+## Inside a weekly brief
+
+OpenAURA reads the last seven days of work by default. It writes a Markdown file in
+`aura-docs/` that your team can review, edit and keep alongside the code.
+
+> **Example · Billing migration**<br>
+> The team shipped the billing rewrite in v2.0. Payment webhook retries still fail 3% of the time.
+>
+> **Evidence** · [Issue #88 and pipeline run 412](shared/cases/render/full/expected.md#risks-and-blockers)<br>
+> **Decision** · Should the team approve the v2 migration window?<br>
+> **Next step** · Fix the webhook retries.
+
+[Read the full fictional brief](shared/cases/render/full/expected.md) to see the KPI scorecard,
+the missing bug count and the connector warning. [Rule 10 of the manifesto](MANIFESTO.md#10-humans-decide)
+leaves the decision with the team.
 
 ## How it works
 
-Open AURA collects the last seven days of work by default. It scores your KPIs, summarizes
-what shipped and flags blockers and decisions for the next planning meeting. The [example brief](shared/cases/render/full/expected.md) uses fictional data to show
-how a payment webhook failure links back to an issue and a pipeline run.
+AURA stands for **Agentic Updates, Reviews, and Accountability**. Your CI job runs the CLI,
+which gathers evidence, scores project metrics and uses a model to draft the brief.
 
 ```mermaid
 ---
@@ -74,6 +84,8 @@ Markdown template.
 | Python 3.12+ | `pip install open-aura` | [Pydantic AI](python/) |
 | Node.js 22.12+ | `npm install -g openaura` | [TypeScript and the Vercel AI SDK](typescript/) |
 
+After installing, run `aura manifesto` to read the ten rules locally. It needs no credentials.
+
 ### 2. Choose your sources
 
 Create `aura.config.yml` in the repository where you want the brief. Keep either source
@@ -114,13 +126,20 @@ listed in the [configuration guide](docs/wiki/Configuration.md#models-and-keys).
 
 ### 4. Generate a brief
 
+Check the configuration and required environment variables locally first.
+
 ```bash
 aura validate
+```
+
+When validation passes, generate the brief. This step calls the connectors and your model
+provider and may incur charges.
+
+```bash
 aura run
 ```
 
-`aura validate` checks the config and required variables locally. `aura run` calls the
-connectors and model, then writes `aura-docs/YYYY-MM-DD-checkout-brief.md` for this example.
+For the example above, look for `aura-docs/YYYY-MM-DD-checkout-brief.md`.
 Review the evidence and any connector warnings before sharing the file.
 
 | Command | When to use it |
@@ -172,6 +191,11 @@ sources and exit code. Brief content stays out of telemetry. Set `AURA_TELEMETRY
 `DO_NOT_TRACK=1` or `telemetry: false` to opt out. See [Telemetry](docs/wiki/Telemetry.md).
 
 ## Contributing
+
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18025/badge)](https://www.bestpractices.dev/en/projects/18025)
+[![OpenSSF Silver progress](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bestpractices.dev%2Fen%2Fprojects%2F18025.json&query=%24.badge_percentage_1&label=OpenSSF%20Silver%20progress&suffix=%25&color=lightgrey)](https://www.bestpractices.dev/en/projects/18025/silver)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge)](https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura)
+[![CodeQL](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml)
 
 Start with the [contribution guide](CONTRIBUTING.md), [roadmap](ROADMAP.md) and
 [governance and continuity procedure](GOVERNANCE.md). Follow the [code of conduct](CODE_OF_CONDUCT.md)
