@@ -14,3 +14,7 @@
 ## 3. Brief layout
 
 - [x] 3.1 Put actionable decisions first, preserve empty reports, and verify both renderers and the offline demo. (PR #40)
+
+## 4. README badges
+
+- [x] 4.1 Keep all nine existing badges in the README header with unchanged links. (PR #40)
