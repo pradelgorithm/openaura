@@ -12,6 +12,7 @@ confidence: medium
 ## Decisions needed
 
 - Approve the v2 migration window.
+- Choose an owner for the webhook retry fix.
 
 ## Executive summary
 

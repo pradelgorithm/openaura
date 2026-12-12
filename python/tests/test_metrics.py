@@ -86,7 +86,7 @@ def test_weeks(tmp_path: Path):
     assert previous_week(tmp_path, config, later, scope) is None
 
 
-def test_measurement_window_and_incomplete_history():
+def test_measurement_window_and_incomplete_history(tmp_path):
     cfg = AuraConfig.model_validate(
         {"project": "Demo", "signals": {"azuredevops": {"repos": ["app"]}}}
     )
@@ -123,10 +123,23 @@ def test_measurement_window_and_incomplete_history():
     partial = measure(cfg, bundle, model, {"bug_count": 1.0})
     assert partial.scores[3].trend == "no_signal"
     brief = Brief.model_validate_json(shared_text("templates/demo.json"))
+    brief.project = cfg.project
     brief.kpi_scorecard = partial
     annotate(brief, bundle, "demo", None)
     assert brief._weekly_snapshot
-    assert json.loads(brief._weekly_snapshot)["values"] == {"throughput": 1, "blockers": 0}
+    assert json.loads(brief._weekly_snapshot)["values"] == {
+        "throughput": 1,
+        "blockers_with_azure_v2": 0,
+    }
+    if not hasattr(os, "O_NOFOLLOW"):
+        return
+    later = date(2026, 4, 24)
+    path = write(brief, tmp_path)
+    assert previous_week(tmp_path, cfg, later, "demo").values == {"throughput": 1, "blockers": 0}
+    path.write_text(path.read_text().replace("blockers_with_azure_v2", "blockers"))
+    assert previous_week(tmp_path, cfg, later, "demo").values == {"throughput": 1}
+    assert write(brief, tmp_path) == path
+    assert previous_week(tmp_path, cfg, later, "demo").values["blockers"] == 0
 
 
 @pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="safe history opens unavailable")
@@ -168,9 +181,9 @@ def test_same_day_weekly_delivery(tmp_path):
 
     original = path.rename(tmp_path / "external.md")
     path.symlink_to(original)
-    with pytest.raises(OSError):
-        deliver(values)
-    assert path.is_symlink()
+    assert deliver(values) == path
+    assert not path.is_symlink()
+    assert previous_week(tmp_path, cfg, later, scope).values == values
     assert '"bug_count": 0' in original.read_text()
 
 
@@ -226,3 +239,20 @@ def test_history_rejects_mismatched_dates_and_truncated_reads(tmp_path, monkeypa
     with monkeypatch.context() as patch:
         patch.setattr(os, "fstat", truncate_after_stat)
         assert previous_week(tmp_path, cfg, later, scope) is None
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="safe history opens unavailable")
+def test_unreadable_report_is_not_overwritten(tmp_path, monkeypatch):
+    brief = Brief.model_validate_json(shared_text("templates/demo.json"))
+    path = write(brief, tmp_path)
+    path.write_text("protected")
+    brief._weekly_snapshot = "unused"
+
+    def deny_read(*args):
+        raise PermissionError("unreadable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "open", deny_read)
+        with pytest.raises(PermissionError):
+            write(brief, tmp_path)
+    assert path.read_text() == "protected"

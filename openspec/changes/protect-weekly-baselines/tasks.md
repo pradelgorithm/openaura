@@ -22,3 +22,8 @@
 ## 5. Coverage review
 
 - [x] 5.1 Check absent states, repeated warnings, unsafe folders and incomplete reads. (PR #40)
+
+## 6. Review feedback
+
+- [x] 6.1 Check decision order, handle refused links safely and document fallback behavior. (PR #40)
+- [x] 6.2 Distinguish Azure blocker counts produced under incompatible state rules. (PR #40)

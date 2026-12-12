@@ -1,5 +1,6 @@
 """Local, versioned weekly comparisons. Never feed prior report text to a model."""
 
+import errno
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ from openaura.models.signals import SignalsBundle
 
 PREFIX = "<!-- aura-week-v1:"
 LIMIT = 2_000_000
+AZURE_BLOCKERS = "blockers_with_azure_v2"
 
 
 class Snapshot(BaseModel):
@@ -72,7 +74,11 @@ def _read_snapshot(cwd: Path, folder: str, name: str, end: str) -> Snapshot | No
         prior = Snapshot.model_validate_json(marker[len(PREFIX) : -4])
         if prior.end == end and all(0 <= v <= 1e9 for v in prior.values.values()):
             return prior
-    except (FileNotFoundError, ValueError):
+    except OSError as exc:
+        # A no-follow open refused the final link. Atomic replacement won't follow it.
+        if exc.errno not in (errno.ENOENT, errno.ELOOP):
+            raise
+    except ValueError:
         pass
     return None
 
@@ -83,7 +89,13 @@ def previous_week(cwd: Path, cfg: AuraConfig, end: date, scope: str) -> Snapshot
         prior = _read_snapshot(cwd, cfg.output.folder, dated_filename(cfg.project, before), before)
     except (OSError, ValueError, RuntimeError):
         return None
-    return prior if prior and prior.scope == scope else None
+    if prior is None or prior.scope != scope:
+        return None
+    if cfg.signals.azuredevops:
+        prior.values.pop("blockers", None)
+        if AZURE_BLOCKERS in prior.values:
+            prior.values["blockers"] = prior.values.pop(AZURE_BLOCKERS)
+    return prior
 
 
 def weekly_filename(cwd: Path, folder: str, brief: Brief) -> str:
@@ -99,7 +111,10 @@ def weekly_filename(cwd: Path, folder: str, brief: Brief) -> str:
         raise ValueError(
             "Weekly report belongs to another project scope. Choose another output folder."
         )
-    if (prior.values.keys() & BUILTINS) - current.values.keys():
+    measured = prior.values.keys() & (BUILTINS | {AZURE_BLOCKERS})
+    if AZURE_BLOCKERS in current.values:
+        measured.discard("blockers")
+    if measured - current.values.keys():
         return name.removesuffix("-brief.md") + ".partial-brief.md"
     return name
 
@@ -123,6 +138,9 @@ def annotate(brief: Brief, bundle: SignalsBundle, scope: str, prior: Snapshot | 
         for s in brief.kpi_scorecard.scores
         if s.name in BUILTINS and isinstance(s.value, (float, int))
     }
+    # Older readers also skip the incompatible count when rolling back.
+    if "blockers" in values and any(s.source == "azuredevops" for s in bundle.sets):
+        values[AZURE_BLOCKERS] = values.pop("blockers")
     brief._weekly_snapshot = json.dumps(
         {
             "scope": scope,

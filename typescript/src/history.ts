@@ -6,6 +6,7 @@ import type { Env } from "./agents.js";
 import { blockers, builtins } from "./metrics.js";
 import type { AuraConfig, Brief, SignalsBundle } from "./models.js";
 
+const azureBlockers = "blockers_with_azure_v2";
 const prefix = "<!-- aura-week-v1:";
 const Snapshot = z.object({
   scope: z.string(),
@@ -69,8 +70,9 @@ function readSnapshot(cwd: string, folder: string, name: string, end: string): S
     const prior = Snapshot.safeParse(JSON.parse(marker.slice(prefix.length, -4)));
     return prior.success && prior.data.end === end ? prior.data : null;
   } catch (error) {
-    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT")
-      return null;
+    // Replacing a refused final link atomically leaves its target untouched.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (error instanceof SyntaxError || code === "ENOENT" || code === "ELOOP") return null;
     throw error;
   }
 }
@@ -86,7 +88,14 @@ export function previousWeek(
   const name = briefFilename({ project: cfg.project, period_end: before });
   try {
     const prior = readSnapshot(cwd, cfg.output.folder, name, before);
-    return prior?.scope === scope ? prior : null;
+    if (!prior || prior.scope !== scope) return null;
+    if (cfg.signals.azuredevops) {
+      delete prior.values.blockers;
+      const count = prior.values[azureBlockers];
+      if (count !== undefined) prior.values.blockers = count;
+      delete prior.values[azureBlockers];
+    }
+    return prior;
   } catch {
     return null;
   }
@@ -102,7 +111,8 @@ export function weeklyFilename(cwd: string, folder: string, brief: Brief): strin
     throw new Error(
       "Weekly report belongs to another project scope. Choose another output folder.",
     );
-  for (const key of builtins) {
+  for (const key of [...builtins, azureBlockers]) {
+    if (key === "blockers" && current.values[azureBlockers] !== undefined) continue;
     if (prior.values[key] !== undefined && current.values[key] === undefined)
       return name.replace(/-brief\.md$/, ".partial-brief.md");
   }
@@ -130,6 +140,11 @@ export function annotate(
   const values: Record<string, number> = {};
   for (const s of brief.kpi_scorecard.scores)
     if (builtins.has(s.name) && typeof s.value === "number") values[s.name] = s.value;
+  // Older readers also skip the incompatible count when rolling back.
+  if (values.blockers !== undefined && bundle.sets.some((s) => s.source === "azuredevops")) {
+    values[azureBlockers] = values.blockers;
+    delete values.blockers;
+  }
   // Keep private render metadata out of dry-run JSON and model output.
   Object.defineProperty(brief, "weeklySnapshot", {
     value: JSON.stringify({

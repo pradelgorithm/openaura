@@ -1,5 +1,6 @@
 import {
   constants,
+  lstatSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -122,9 +123,22 @@ it("counts only events in the half-open period and omits incomplete values from 
   const partial = measure(cfg, bundle, model, { bug_count: 1 });
   expect(partial.scores[3]?.trend).toBe("no_signal");
   const brief: Brief = Brief.parse(JSON.parse(sharedText("templates/demo.json")));
+  brief.project = cfg.project;
   brief.kpi_scorecard = partial;
   annotate(brief, bundle, "demo", null);
-  expect(JSON.parse(brief.weeklySnapshot ?? "{}").values).toEqual({ throughput: 1, blockers: 0 });
+  expect(JSON.parse(brief.weeklySnapshot ?? "{}").values).toEqual({
+    throughput: 1,
+    blockers_with_azure_v2: 0,
+  });
+  if (!constants.O_NOFOLLOW) return;
+  const cwd = mkdtempSync(join(tmpdir(), "aura-azure-"));
+  const later = new Date("2026-04-24");
+  const path = writeBrief(brief, cwd);
+  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1, blockers: 0 });
+  writeFileSync(path, readFileSync(path, "utf8").replace("blockers_with_azure_v2", "blockers"));
+  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1 });
+  expect(writeBrief(brief, cwd)).toBe(path);
+  expect(previousWeek(cwd, cfg, later, "demo")?.values.blockers).toBe(0);
 });
 
 it.skipIf(!constants.O_NOFOLLOW)(
@@ -167,7 +181,9 @@ it.skipIf(!constants.O_NOFOLLOW)(
     const original = join(cwd, "external.md");
     renameSync(path, original);
     symlinkSync(original, path);
-    expect(() => deliver(values)).toThrow();
+    expect(deliver(values)).toBe(path);
+    expect(lstatSync(path).isSymbolicLink()).toBe(false);
+    expect(previousWeek(cwd, cfg, later, scope)?.values).toEqual(values);
     expect(readFileSync(original, "utf8")).toContain('"bug_count":0');
   },
 );

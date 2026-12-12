@@ -25,3 +25,10 @@ The shared Markdown brief SHALL show all requested decisions before the executiv
 #### Scenario: No decision is pending
 - **WHEN** the decisions list is empty
 - **THEN** the executive summary remains first and the existing empty decisions section stays below risks
+
+### Requirement: Comparable Azure blocker history
+A report with Azure inputs SHALL compare only counts based on compatible blocker state rules.
+
+#### Scenario: Upgrading the blocker rules
+- **WHEN** an older Azure report used different completed states
+- **THEN** the blocker count establishes a fresh baseline and compatible measurements remain available
