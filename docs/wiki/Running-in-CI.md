@@ -17,6 +17,11 @@ when a public repository reports on private work.
 | `azuredevops` | `azure-pipelines.yml` | On a trusted pool named `aura` with the CLI installed, authorize the `aura-secrets` group with the model key and three Azure variables from [[Configuration]]. Adjust the main branch filter as needed. |
 
 For weekly comparisons restore the prior trusted report to `output.folder` before `aura run`.
+For reruns, also restore the current date's weekly report. Keep the original weekly
+file when a rerun produces a `.partial-brief.md` file. Only the weekly file feeds the
+next comparison. Serialize jobs that share an output folder. Use separate folders
+for different projects, especially on systems without safe no-follow reads where
+the CLI cannot inspect prior snapshots.
 The generated jobs upload artifacts and leave restoration to your CI configuration.
 You can also keep briefs on a separate branch. Restrict write access to your brief history.
 If you already have a pipeline, integrate the steps manually.

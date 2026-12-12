@@ -26,7 +26,7 @@
     },
     {"title": "Docs lagging", "description": "API docs miss the new endpoints.", "severity": "low", "evidence": []}
   ],
-  "decisions_needed": ["Approve the v2 migration window."],
+  "decisions_needed": ["Approve the v2 migration window.", "Choose an owner for the webhook retry fix."],
   "next_focus": ["Fix the webhook retries.", "Update API docs."],
   "evidence": [
     {"label": "PR #12", "url": "https://github.com/acme/app/pull/12", "source": "github"}

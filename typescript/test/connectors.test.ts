@@ -185,6 +185,7 @@ it("keeps completed items when Azure blocker and merge access fails", async () =
             {
               fields: {
                 "System.Id": 42,
+                "System.State": "Done",
                 "Microsoft.VSTS.Common.StateChangeDate": "2026-04-18T00:00:00Z",
               },
             },
@@ -284,6 +285,7 @@ it("does not count Azure edits as completions", async () => {
       if (url.pathname.endsWith("/workitemsbatch")) {
         const fields = {
           "System.WorkItemType": "Bug",
+          "System.State": "Closed",
           "System.ChangedDate": "2026-04-18T12:00:00Z",
         };
         return Response.json({
@@ -313,4 +315,48 @@ it("does not count Azure edits as completions", async () => {
   expect(requests[1]).toContain("Microsoft.VSTS.Common.StateChangeDate");
   expect(set.completed_work_items).toHaveLength(0);
   expect(set.warnings).toEqual(["closed: missing state change date"]);
+});
+
+it("binds Azure batches to their own snapshots and rechecks work item states", async () => {
+  const stamps = ["2026-04-20T10:00:00Z", "2026-04-20T10:01:00Z"];
+  const batches: { asOf: string; fields: string[] }[] = [];
+  const queries: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: URL, init: RequestInit) => {
+      if (!init.body) return Response.json({ value: [] });
+      const body = JSON.parse(String(init.body));
+      if (body.query) {
+        queries.push(body.query);
+        const blocked = body.query.includes("Blocked");
+        const ids = blocked ? [3, 4, 5, 6] : [1, 2];
+        return Response.json({
+          asOf: stamps[Number(blocked)],
+          workItems: ids.map((id) => ({ id })),
+        });
+      }
+      batches.push(body);
+      const states = ["Closed", "Active", "Done", "Closed", "Resolved", "Active"];
+      return Response.json({
+        value: body.ids.map((id: number) => ({
+          fields: {
+            "System.Id": id,
+            "System.State": states[id - 1],
+            "System.Title": `Item ${id}`,
+            "System.WorkItemType": "Bug",
+            "System.CreatedDate": "2026-04-10T12:00:00Z",
+            "Microsoft.VSTS.Common.StateChangeDate": "2026-04-18T12:00:00Z",
+          },
+        })),
+      });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(AzureDevOpsConfig.parse({}), "org", "proj", "test");
+  const result = await connector.fetch(new Date("2026-04-16"));
+  expect(queries[1]).toContain("[System.State] NOT IN ('Done', 'Closed', 'Resolved')");
+  expect(batches.map((b) => b.asOf)).toEqual(stamps);
+  for (const b of batches) expect(b.fields).toContain("System.State");
+  expect(result.completed_work_items.map((w) => w.id)).toEqual([1]);
+  expect(result.open_blockers.map((b) => b.title)).toEqual(["Item 6"]);
+  expect(result.warnings).toEqual(["closed: unconfirmed completion state"]);
 });

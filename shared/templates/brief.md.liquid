@@ -9,7 +9,11 @@ confidence: {{ confidence }}
 
 **{{ period_start }} → {{ period_end }}** · confidence `{{ confidence }}` · generated {{ generated_at }}
 
-## Executive summary
+{% if decisions_needed.size > 0 %}## Decisions needed
+
+{% for item in decisions_needed %}- {{ item }}
+{% endfor %}
+{% endif %}## Executive summary
 
 {{ executive_summary }}
 
@@ -38,12 +42,11 @@ confidence: {{ confidence }}
 {% for link in risk.evidence %}- [{{ link.label }}]({{ link.url }}) ({{ link.source }})
 {% endfor %}{% endif %}{% endfor %}{% else %}Nothing to report this period.
 {% endif %}
-## Decisions needed
+{% if decisions_needed.size == 0 %}## Decisions needed
 
-{% if decisions_needed.size > 0 %}{% for item in decisions_needed %}- {{ item }}
-{% endfor %}{% else %}Nothing to report this period.
-{% endif %}
-## Next focus
+Nothing to report this period.
+
+{% endif %}## Next focus
 
 {% if next_focus.size > 0 %}{% for item in next_focus %}- {{ item }}
 {% endfor %}{% else %}Nothing to report this period.

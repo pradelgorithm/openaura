@@ -15,6 +15,11 @@ Turn GitHub, GitLab.com and Azure DevOps activity into a weekly Markdown brief w
 [![Coverage](https://codecov.io/gh/pradelgorithm/openaura/graph/badge.svg)](https://codecov.io/gh/pradelgorithm/openaura)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-lightgrey)](LICENSE)
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18025/badge)](https://www.bestpractices.dev/en/projects/18025)
+[![OpenSSF Silver progress](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bestpractices.dev%2Fen%2Fprojects%2F18025.json&query=%24.badge_percentage_1&label=OpenSSF%20Silver%20progress&suffix=%25&color=lightgrey)](https://www.bestpractices.dev/en/projects/18025/silver)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge)](https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura)
+[![CodeQL](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml)
+
 </div>
 
 ## Inside a weekly brief
@@ -207,11 +212,6 @@ sources and exit code. Brief content stays out of telemetry. Set `AURA_TELEMETRY
 `DO_NOT_TRACK=1` or `telemetry: false` to opt out. See [Telemetry](docs/wiki/Telemetry.md).
 
 ## Contributing
-
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18025/badge)](https://www.bestpractices.dev/en/projects/18025)
-[![OpenSSF Silver progress](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bestpractices.dev%2Fen%2Fprojects%2F18025.json&query=%24.badge_percentage_1&label=OpenSSF%20Silver%20progress&suffix=%25&color=lightgrey)](https://www.bestpractices.dev/en/projects/18025/silver)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/pradelgorithm/openaura/badge)](https://securityscorecards.dev/viewer/?uri=github.com/pradelgorithm/openaura)
-[![CodeQL](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml/badge.svg)](https://github.com/pradelgorithm/openaura/actions/workflows/codeql.yml)
 
 Start with the [contribution guide](CONTRIBUTING.md), [roadmap](ROADMAP.md) and
 [governance and continuity procedure](GOVERNANCE.md). Follow the [code of conduct](CODE_OF_CONDUCT.md)
