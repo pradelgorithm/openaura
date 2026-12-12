@@ -37,6 +37,10 @@ def initialize(cwd: Path, project: str, source: str, repo: str) -> str:
     title = json.dumps(project, ensure_ascii=False)
     settings_json = json.dumps(settings, ensure_ascii=False, separators=(",", ":"))
     content = f"project: {title}\ntrigger: weekly\nsignals:\n  {source}: {settings_json}\n"
+    # Escape YAML line breaks without splitting non-BMP characters into surrogate pairs.
+    content = (
+        content.replace("\x85", r"\u0085").replace("\u2028", r"\u2028").replace("\u2029", r"\u2029")
+    )
     workflow.parent.mkdir(parents=True, exist_ok=True)
     with config.open("x", encoding="utf-8") as stream:
         stream.write(content)

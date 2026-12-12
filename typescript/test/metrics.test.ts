@@ -1,4 +1,5 @@
 import {
+  constants,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -29,7 +30,7 @@ it("deduplicates observations and reads the same weekly marker as Python", () =>
   const bundle = {
     sets: [source, source],
     period_start: "2026-04-10T00:00:00Z",
-    period_end: "2026-04-17T00:00:00Z",
+    period_end: "2026-04-17T17:00:00Z",
   };
   const model = KPIScorecard.parse({
     scores: [
@@ -57,6 +58,10 @@ it("deduplicates observations and reads the same weekly marker as Python", () =>
   const later = new Date("2026-04-24");
   expect(previousWeek(cwd, cfg, later, "different")).toBeNull();
   const prior = previousWeek(cwd, cfg, later, scope);
+  if (!constants.O_NOFOLLOW) {
+    expect(prior).toBeNull();
+    return;
+  }
   if (!prior) throw new Error("Missing snapshot");
   source.closed_issues = [];
   source.merged_prs = source.merged_prs.map((p) => ({ ...p, created_at: null }));
@@ -86,4 +91,38 @@ it("deduplicates observations and reads the same weekly marker as Python", () =>
   expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
   writeFileSync(path, "<!-- aura-week-v1:invalid -->");
   expect(previousWeek(cwd, cfg, later, scope)).toBeNull();
+});
+
+it("counts only events in the half-open period and omits incomplete values from history", () => {
+  const cfg = AuraConfig.parse({ project: "Demo", signals: { azuredevops: { repos: ["app"] } } });
+  const start = "2026-04-10T12:00:00Z",
+    end = "2026-04-17T12:00:00Z";
+  const sets = ["2026-04-10T11:00:00Z", start, end, "2026-04-17T13:00:00Z"].map((time, i) => {
+    const row = { source: "azuredevops", title: "test", url: `https://example.org/${i}` };
+    return SignalSet.parse({
+      source: row.source,
+      merged_prs: [{ ...row, author: "test", merged_at: time }],
+      closed_issues: [{ ...row, labels: ["bug"], closed_at: time }],
+      completed_work_items: [
+        {
+          ...row,
+          id: i,
+          assigned_to: null,
+          type: "Bug",
+          completed_date: time,
+          url: `https://example.org/bug/${i}`,
+        },
+      ],
+    });
+  });
+  const bundle = { period_start: start, period_end: end, sets };
+  const model = KPIScorecard.parse({ scores: [], overall_confidence: "high" });
+  expect(measure(cfg, bundle, model, {}).scores.map((s) => s.value)).toEqual([1, null, 0, 2]);
+  for (const set of sets) set.warnings = ["closed: item limit reached"];
+  const partial = measure(cfg, bundle, model, { bug_count: 1 });
+  expect(partial.scores[3]?.trend).toBe("no_signal");
+  const brief: Brief = Brief.parse(JSON.parse(sharedText("templates/demo.json")));
+  brief.kpi_scorecard = partial;
+  annotate(brief, bundle, "demo", null);
+  expect(JSON.parse(brief.weeklySnapshot ?? "{}").values).toEqual({ throughput: 1, blockers: 0 });
 });

@@ -92,10 +92,18 @@ describe("onboarding", () => {
     ["azuredevops", "App", "azure-pipelines.yml"],
   ])("generates a %s starter and protects both files", async (source, repo, path) => {
     const dir = mkdtempSync(join(tmpdir(), "aura-cli-"));
-    const args = ["init", "--project", "Demo: test", "--source", source, "--repo", repo];
+    const args = [
+      "init",
+      "--project",
+      "Demo: Café\u0085test 🚀",
+      "--source",
+      source,
+      "--repo",
+      repo,
+    ];
     expect(await main(args, {}, dir)).toBe(0);
     const config = join(dir, "aura.config.yml");
-    expect(loadConfig(config).project).toBe("Demo: test");
+    expect(loadConfig(config).project).toBe("Demo: Café\u0085test 🚀");
     expect(readFileSync(join(dir, path), "utf8")).toBe(sharedText(`templates/init/${source}.yml`));
     writeFileSync(config, "preserve");
     expect(await main(args, {}, dir)).toBe(1);

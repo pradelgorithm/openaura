@@ -17,3 +17,11 @@ Weekly reports SHALL compare numeric measures and identify repeated blocker URLs
 #### Scenario: Untrusted history
 - **WHEN** a prior weekly report is a symbolic link, a non-regular file or larger than 2 MB
 - **THEN** the CLI skips comparison and processes the current week normally
+
+#### Scenario: Bounded reporting window
+- **WHEN** a merge or completed item falls outside the start-inclusive, end-exclusive reporting period
+- **THEN** built-in measurements exclude it
+
+#### Scenario: Partial Azure results
+- **WHEN** a capped or failed Azure query leaves a section incomplete
+- **THEN** retain successful records, warn and omit the affected measurements from history

@@ -5,3 +5,4 @@
 - [x] 3. Ship init, doctor and demo, with parity and safety tests. (PR #37)
 - [x] 4. Update documentation, regenerate and review golden cases, run full checks and package tests. (PR #37)
 - [x] 5. Exercise diagnostic errors, starter rollback, partial source access and request limits. (PR #37)
+- [x] 6. Address #37 review on closed-event windows, Azure completeness, starter escaping, portable history and request assertions. (PR #37)

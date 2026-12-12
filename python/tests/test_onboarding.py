@@ -19,10 +19,10 @@ runner = CliRunner()
 )
 def test_init_doctor(tmp_path, monkeypatch, source, repo):
     monkeypatch.chdir(tmp_path)
-    command = ["init", "--project", "Demo: test", "--source", source, "--repo", repo]
+    command = ["init", "--project", "Demo: Café\u0085test 🚀", "--source", source, "--repo", repo]
     assert runner.invoke(app, command).exit_code == 0
     config = Path("aura.config.yml")
-    assert AuraConfig.from_yaml(config).project == "Demo: test"
+    assert AuraConfig.from_yaml(config).project == "Demo: Café\u0085test 🚀"
     workflow = Path(WORKFLOWS[source])
     assert yaml.safe_load(workflow.read_text())
     config.write_text("preserve")

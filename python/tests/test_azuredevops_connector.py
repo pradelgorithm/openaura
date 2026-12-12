@@ -119,3 +119,33 @@ async def test_optional_measurement_failures_are_visible():
         signals = await connector.fetch(datetime(2026, 1, 1, tzinfo=UTC))
     assert signals.error_message is None
     assert signals.warnings == ["opened: unavailable", "merged: unavailable"]
+
+
+async def test_azure_limits_invalidate_only_incomplete_sections():
+    def respond(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("/wiql"):
+            count = 101 if b"Blocked" in request.content else 201
+            return httpx.Response(200, json={"workItems": [{"id": i} for i in range(count)]})
+        if path.endswith("/pullrequests"):
+            assert request.url.params["$top"] == "101"
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {"pullRequestId": i, "closedDate": "2026-04-18T00:00:00Z"}
+                        for i in range(101)
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"value": []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        connector = AzureDevOpsConnector(
+            client, AzureDevOpsConfig(repos=["app"]), org="org", project="proj", token="test"
+        )
+        signals = await connector.fetch(datetime(2026, 4, 16, tzinfo=UTC))
+    assert len(signals.merged_prs) == 100
+    assert signals.warnings == [
+        f"{key}: item limit reached" for key in ("closed", "opened", "merged")
+    ]

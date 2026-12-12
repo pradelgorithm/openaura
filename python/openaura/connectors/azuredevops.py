@@ -113,7 +113,10 @@ class AzureDevOpsConnector(Connector):
         }
         try:
             wiql_result = await self._post("/_apis/wit/wiql", wiql)
-            ids = [item["id"] for item in wiql_result.get("workItems", [])][:200]
+            completed_rows = wiql_result.get("workItems", [])
+            if len(completed_rows) > 200:
+                signal_set.warnings.append("closed: item limit reached")
+            ids = [item["id"] for item in completed_rows[:200]]
             if ids:
                 batch = await self._post(
                     "/_apis/wit/workitemsbatch",
@@ -164,7 +167,10 @@ class AzureDevOpsConnector(Connector):
         }
         try:
             blocked_result = await self._post("/_apis/wit/wiql", blocked_wiql)
-            blocked_ids = [item["id"] for item in blocked_result.get("workItems", [])][:100]
+            blocked = blocked_result.get("workItems", [])
+            if len(blocked) > 100:
+                signal_set.warnings.append("opened: item limit reached")
+            blocked_ids = [item["id"] for item in blocked[:100]]
             if blocked_ids:
                 blocked_batch = await self._post(
                     "/_apis/wit/workitemsbatch",
@@ -201,10 +207,13 @@ class AzureDevOpsConnector(Connector):
                     {
                         "searchCriteria.status": "completed",
                         "searchCriteria.minTime": since.isoformat(),
-                        "$top": 100,
+                        "$top": 101,
                     },
                 )
-                for pr in prs.get("value", []):
+                requests = prs.get("value", [])
+                if len(requests) > 100:
+                    signal_set.warnings.append("merged: item limit reached")
+                for pr in requests[:100]:
                     closed = pr.get("closedDate")
                     if not closed:
                         continue

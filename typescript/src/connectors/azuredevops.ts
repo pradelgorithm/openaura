@@ -83,6 +83,7 @@ export class AzureDevOpsConnector {
   async fetch(since: Date): Promise<SignalSetType> {
     const set: Json = {
       source: this.source,
+      warnings: [],
       merged_prs: [],
       open_blockers: [],
       completed_work_items: [],
@@ -101,9 +102,9 @@ export class AzureDevOpsConnector {
         `AND [System.ChangedDate] >= @Today-${days} ORDER BY [System.ChangedDate] DESC`,
     };
     try {
-      const ids = ((await this.post("/_apis/wit/wiql", wiql)).workItems ?? [])
-        .map((w: Json) => w.id)
-        .slice(0, 200);
+      const completed = (await this.post("/_apis/wit/wiql", wiql)).workItems ?? [];
+      if (completed.length > 200) set.warnings.push("closed: item limit reached");
+      const ids = completed.slice(0, 200).map((w: Json) => w.id);
       if (ids.length) {
         const fields = [
           "System.Id",
@@ -147,9 +148,9 @@ export class AzureDevOpsConnector {
     await optional(
       () => set.warnings.push("opened: unavailable"),
       async () => {
-        const ids = ((await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [])
-          .map((w: Json) => w.id)
-          .slice(0, 100);
+        const blocked = (await this.post("/_apis/wit/wiql", blockedWiql)).workItems ?? [];
+        if (blocked.length > 100) set.warnings.push("opened: item limit reached");
+        const ids = blocked.slice(0, 100).map((w: Json) => w.id);
         if (!ids.length) return;
         const batch = await this.post("/_apis/wit/workitemsbatch", {
           ids,
@@ -179,9 +180,11 @@ export class AzureDevOpsConnector {
           const prs = await this.get(`/_apis/git/repositories/${repo}/pullrequests`, {
             "searchCriteria.status": "completed",
             "searchCriteria.minTime": since.toISOString(),
-            $top: 100,
+            $top: 101,
           });
-          for (const pr of prs.value ?? []) {
+          const requests = prs.value ?? [];
+          if (requests.length > 100) set.warnings.push("merged: item limit reached");
+          for (const pr of requests.slice(0, 100)) {
             if (!pr.closedDate || Date.parse(pr.closedDate) < sinceMs) continue;
             set.merged_prs.push({
               title: pr.title ?? "",

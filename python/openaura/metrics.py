@@ -1,5 +1,7 @@
 """Measure built-ins from distinct evidence, keeping targets and custom scores."""
 
+from datetime import datetime
+
 from openaura.models.config import AuraConfig
 from openaura.models.kpis import KPIScore, KPIScorecard
 from openaura.models.signals import SignalsBundle
@@ -20,7 +22,11 @@ def measure(
     cfg: AuraConfig, bundle: SignalsBundle, model: KPIScorecard, previous: dict[str, float]
 ) -> KPIScorecard:
     sets = bundle.sets
-    merges = {str(p.url): p for s in sets for p in s.merged_prs}
+
+    def in_window(instant: datetime) -> bool:
+        return instant.tzinfo is not None and bundle.period_start <= instant < bundle.period_end
+
+    merges = {str(p.url): p for s in sets for p in s.merged_prs if in_window(p.merged_at)}
     durations: dict[str, int] = {}
     for url, pr in merges.items():
         if pr.created_at and pr.created_at.tzinfo and pr.merged_at.tzinfo:
@@ -31,11 +37,14 @@ def measure(
         str(i.url)
         for s in sets
         for i in s.closed_issues
-        if any(label.lower() == "bug" for label in i.labels)
+        if in_window(i.closed_at) and any(label.lower() == "bug" for label in i.labels)
     )
     bugs.update(
         dict.fromkeys(
-            str(w.url) for s in sets for w in s.completed_work_items if w.type.lower() == "bug"
+            str(w.url)
+            for s in sets
+            for w in s.completed_work_items
+            if w.type.lower() == "bug" and in_window(w.completed_date)
         )
     )
     blocked = blockers(bundle)

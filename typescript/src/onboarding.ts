@@ -49,7 +49,11 @@ export async function initialize(cwd: string, opts: Options) {
     const config = join(cwd, "aura.config.yml");
     const workflow = join(cwd, filename);
     const template = sharedText(`templates/init/${source}.yml`);
-    const text = `project: ${JSON.stringify(project)}\ntrigger: weekly\nsignals:\n  ${source}: ${JSON.stringify(settings)}\n`;
+    const text =
+      `project: ${JSON.stringify(project)}\ntrigger: weekly\nsignals:\n  ${source}: ${JSON.stringify(settings)}\n`
+        .replaceAll("\u0085", "\\u0085")
+        .replaceAll("\u2028", "\\u2028")
+        .replaceAll("\u2029", "\\u2029");
     const stat = (p: string) => lstatSync(p, { throwIfNoEntry: false });
     if (
       stat(config) ||

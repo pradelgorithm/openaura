@@ -136,11 +136,11 @@ describe("degradation", () => {
 
 it("keeps GitLab pagination on the project and flags missing sections", async () => {
   const pages: string[] = [];
+  const requests: [string, string | null][] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: URL, init: RequestInit) => {
-      expect(url.host).toBe("gitlab.com");
-      expect(new Headers(init.headers).get("PRIVATE-TOKEN")).toBe("test");
+      requests.push([url.host, new Headers(init.headers).get("PRIVATE-TOKEN")]);
       if (url.pathname.endsWith("/merge_requests")) {
         pages.push(url.searchParams.get("page") ?? "");
         if (pages.length === 1)
@@ -166,7 +166,70 @@ it("keeps GitLab pagination on the project and flags missing sections", async ()
     "test",
   ).fetchSafely(new Date("2026-01-01"));
   expect(data.warnings).toEqual(["releases: unavailable", "pipelines: unavailable"]);
+  expect(requests).toEqual(Array(7).fill(["gitlab.com", "test"]));
   expect(pages).toEqual(["1", "2"]);
   expect(data.merged_prs).toHaveLength(1);
   expect(data.error_message).toBeNull();
+});
+
+it("keeps completed items when Azure blocker and merge access fails", async () => {
+  let calls = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => {
+      if (url.pathname.endsWith("/wiql") && calls++ === 0)
+        return Response.json({ workItems: [{ id: 42 }] });
+      if (url.pathname.endsWith("/workitemsbatch"))
+        return Response.json({
+          value: [{ fields: { "System.Id": 42, "System.ChangedDate": "2026-04-18T00:00:00Z" } }],
+        });
+      return new Response("denied", { status: 403 });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetchSafely(new Date("2026-04-16"));
+  expect(set.error_message).toBeNull();
+  expect(set.completed_work_items).toHaveLength(1);
+  expect(set.warnings).toEqual(["opened: unavailable", "merged: unavailable"]);
+});
+
+it("warns when any Azure measurement exceeds its collection limit", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL, init: RequestInit) => {
+      if (url.pathname.endsWith("/wiql"))
+        return Response.json({
+          workItems: Array.from(
+            { length: String(init.body).includes("Blocked") ? 101 : 201 },
+            (_, id) => ({ id }),
+          ),
+        });
+      if (url.pathname.endsWith("/pullrequests"))
+        return Response.json({
+          value: Array.from(
+            { length: Number(url.searchParams.get("$top")) },
+            (_, pullRequestId) => ({ pullRequestId, closedDate: "2026-04-18T00:00:00Z" }),
+          ),
+        });
+      return Response.json({ value: [] });
+    }),
+  );
+  const connector = new AzureDevOpsConnector(
+    AzureDevOpsConfig.parse({ repos: ["app"] }),
+    "org",
+    "demo",
+    "test",
+  );
+  const set = await connector.fetch(new Date("2026-04-16"));
+  expect(set.merged_prs).toHaveLength(100);
+  expect(set.warnings).toEqual([
+    "closed: item limit reached",
+    "opened: item limit reached",
+    "merged: item limit reached",
+  ]);
 });

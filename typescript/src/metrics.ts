@@ -17,7 +17,18 @@ export function measure(
   previous: Record<string, number>,
 ): KPIScorecard {
   const { sets } = bundle;
-  const merges = new Map(sets.flatMap((s) => s.merged_prs).map((p) => [p.url, p]));
+  const start = Date.parse(bundle.period_start);
+  const end = Date.parse(bundle.period_end);
+  const inWindow = (instant: string) => {
+    const time = Date.parse(instant);
+    return start <= time && time < end;
+  };
+  const merges = new Map(
+    sets
+      .flatMap((s) => s.merged_prs)
+      .filter((p) => inWindow(p.merged_at))
+      .map((p) => [p.url, p]),
+  );
   const durations = new Map<string, number>();
   for (const [url, pr] of merges) {
     if (!pr.created_at) continue;
@@ -27,11 +38,11 @@ export function measure(
   const bugs = new Set(
     sets
       .flatMap((s) => s.closed_issues)
-      .filter((i) => i.labels.some((l) => l.toLowerCase() === "bug"))
+      .filter((i) => inWindow(i.closed_at) && i.labels.some((l) => l.toLowerCase() === "bug"))
       .map((i) => i.url),
   );
   for (const w of sets.flatMap((s) => s.completed_work_items))
-    if (w.type.toLowerCase() === "bug") bugs.add(w.url);
+    if (w.type.toLowerCase() === "bug" && inWindow(w.completed_date)) bugs.add(w.url);
   const blocked = blockers(bundle);
   const mergeSource = sets.some(
     (s) => s.source !== "azuredevops" || cfg.signals.azuredevops?.repos.length,

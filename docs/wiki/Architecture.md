@@ -56,7 +56,10 @@ use project-specific definitions. The built-ins keep the same definitions across
 | `blockers` | Open items explicitly labeled `blocker` or tagged `Blocked`. A bug label alone does not count. |
 | `bug_count` | Closed issues labeled `bug` and completed Azure Bug work items. |
 
-A missing source or failed relevant query yields `no_signal`. A measured empty count is zero.
+Merges and closed items count from the start instant up to, but excluding, the end instant.
+Azure limits collection to 200 completed items, 100 blockers and 100 merges per selected
+repository. If results exceed a limit, the affected metrics show `no_signal` and are excluded
+from history. A missing source or failed relevant query yields `no_signal`. A measured empty count is zero.
 `baseline` means there is no comparable previous value. Up and down describe numeric direction.
 
 Weekly Markdown ends with an `aura-week-v1` comment containing measured values, the end date,
