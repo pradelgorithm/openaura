@@ -92,9 +92,9 @@ replaces the weekly file. Save a separate copy before rerunning. If the report
 path itself is a symbolic link, delivery replaces the link and leaves its target
 untouched. A symbolic link in the output folder path prevents weekly delivery.
 
-For reports that include Azure, the stored blocker count uses a separate key so
-older counts that included completed items cannot produce a misleading trend.
-Other metrics remain comparable.
+For reports that include Azure, blocker and closed-bug counts use separate keys
+in weekly history. This prevents misleading trends across changes to completion
+states or the time at which items were read. Other metrics remain comparable.
 
 ## Reading the brief
 

@@ -118,7 +118,8 @@ it("counts only events in the half-open period and omits incomplete values from 
   });
   const bundle = { period_start: start, period_end: end, sets };
   const model = KPIScorecard.parse({ scores: [], overall_confidence: "high" });
-  expect(measure(cfg, bundle, model, {}).scores.map((s) => s.value)).toEqual([1, null, 0, 2]);
+  const scores = measure(cfg, bundle, model, {});
+  expect(scores.scores.map((s) => s.value)).toEqual([1, null, 0, 2]);
   for (const set of sets) set.warnings = ["closed: item limit reached"];
   const partial = measure(cfg, bundle, model, { bug_count: 1 });
   expect(partial.scores[3]?.trend).toBe("no_signal");
@@ -133,11 +134,22 @@ it("counts only events in the half-open period and omits incomplete values from 
   if (!constants.O_NOFOLLOW) return;
   const cwd = mkdtempSync(join(tmpdir(), "aura-azure-"));
   const later = new Date("2026-04-24");
-  const path = writeBrief(brief, cwd);
-  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1, blockers: 0 });
-  writeFileSync(path, readFileSync(path, "utf8").replace("blockers_with_azure_v2", "blockers"));
+  const complete = { ...brief, kpi_scorecard: scores };
+  annotate(complete, bundle, "demo", null);
+  const path = writeBrief(complete, cwd);
+  expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({
+    throughput: 1,
+    blockers: 0,
+    bug_count: 2,
+  });
+  writeFileSync(
+    path,
+    readFileSync(path, "utf8")
+      .replace("blockers_with_azure_v2", "blockers")
+      .replace("bug_count_with_azure_v2", "bug_count"),
+  );
   expect(previousWeek(cwd, cfg, later, "demo")?.values).toEqual({ throughput: 1 });
-  expect(writeBrief(brief, cwd)).toBe(path);
+  expect(writeBrief(complete, cwd)).toBe(path);
   expect(previousWeek(cwd, cfg, later, "demo")?.values.blockers).toBe(0);
 });
 

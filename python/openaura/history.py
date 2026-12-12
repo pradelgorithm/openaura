@@ -18,7 +18,7 @@ from openaura.models.signals import SignalsBundle
 
 PREFIX = "<!-- aura-week-v1:"
 LIMIT = 2_000_000
-AZURE_BLOCKERS = "blockers_with_azure_v2"
+AZURE_KEYS = {"blockers": "blockers_with_azure_v2", "bug_count": "bug_count_with_azure_v2"}
 
 
 class Snapshot(BaseModel):
@@ -92,9 +92,10 @@ def previous_week(cwd: Path, cfg: AuraConfig, end: date, scope: str) -> Snapshot
     if prior is None or prior.scope != scope:
         return None
     if cfg.signals.azuredevops:
-        prior.values.pop("blockers", None)
-        if AZURE_BLOCKERS in prior.values:
-            prior.values["blockers"] = prior.values.pop(AZURE_BLOCKERS)
+        for metric, key in AZURE_KEYS.items():
+            prior.values.pop(metric, None)
+            if key in prior.values:
+                prior.values[metric] = prior.values.pop(key)
     return prior
 
 
@@ -111,9 +112,10 @@ def weekly_filename(cwd: Path, folder: str, brief: Brief) -> str:
         raise ValueError(
             "Weekly report belongs to another project scope. Choose another output folder."
         )
-    measured = prior.values.keys() & (BUILTINS | {AZURE_BLOCKERS})
-    if AZURE_BLOCKERS in current.values:
-        measured.discard("blockers")
+    measured = prior.values.keys() & (BUILTINS | set(AZURE_KEYS.values()))
+    for metric, key in AZURE_KEYS.items():
+        if key in current.values:
+            measured.discard(metric)
     if measured - current.values.keys():
         return name.removesuffix("-brief.md") + ".partial-brief.md"
     return name
@@ -138,9 +140,11 @@ def annotate(brief: Brief, bundle: SignalsBundle, scope: str, prior: Snapshot | 
         for s in brief.kpi_scorecard.scores
         if s.name in BUILTINS and isinstance(s.value, (float, int))
     }
-    # Older readers also skip the incompatible count when rolling back.
-    if "blockers" in values and any(s.source == "azuredevops" for s in bundle.sets):
-        values[AZURE_BLOCKERS] = values.pop("blockers")
+    # Older readers also skip the incompatible counts when rolling back.
+    if any(s.source == "azuredevops" for s in bundle.sets):
+        for metric, key in AZURE_KEYS.items():
+            if metric in values:
+                values[key] = values.pop(metric)
     brief._weekly_snapshot = json.dumps(
         {
             "scope": scope,

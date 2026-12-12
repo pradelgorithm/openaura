@@ -134,9 +134,19 @@ def test_measurement_window_and_incomplete_history(tmp_path):
     if not hasattr(os, "O_NOFOLLOW"):
         return
     later = date(2026, 4, 24)
+    brief.kpi_scorecard = scores
+    annotate(brief, bundle, "demo", None)
     path = write(brief, tmp_path)
-    assert previous_week(tmp_path, cfg, later, "demo").values == {"throughput": 1, "blockers": 0}
-    path.write_text(path.read_text().replace("blockers_with_azure_v2", "blockers"))
+    assert previous_week(tmp_path, cfg, later, "demo").values == {
+        "throughput": 1,
+        "blockers": 0,
+        "bug_count": 2,
+    }
+    path.write_text(
+        path.read_text()
+        .replace("blockers_with_azure_v2", "blockers")
+        .replace("bug_count_with_azure_v2", "bug_count")
+    )
     assert previous_week(tmp_path, cfg, later, "demo").values == {"throughput": 1}
     assert write(brief, tmp_path) == path
     assert previous_week(tmp_path, cfg, later, "demo").values["blockers"] == 0
@@ -248,8 +258,12 @@ def test_unreadable_report_is_not_overwritten(tmp_path, monkeypatch):
     path.write_text("protected")
     brief._weekly_snapshot = "unused"
 
-    def deny_read(*args):
-        raise PermissionError("unreadable")
+    original_open = os.open
+
+    def deny_read(file, flags, *args, **kwargs):
+        if file == path and flags & os.O_ACCMODE == os.O_RDONLY:
+            raise PermissionError("unreadable")
+        return original_open(file, flags, *args, **kwargs)
 
     with monkeypatch.context() as patch:
         patch.setattr(os, "open", deny_read)

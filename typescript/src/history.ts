@@ -6,7 +6,10 @@ import type { Env } from "./agents.js";
 import { blockers, builtins } from "./metrics.js";
 import type { AuraConfig, Brief, SignalsBundle } from "./models.js";
 
-const azureBlockers = "blockers_with_azure_v2";
+const azureKeys = new Map([
+  ["blockers", "blockers_with_azure_v2"],
+  ["bug_count", "bug_count_with_azure_v2"],
+]);
 const prefix = "<!-- aura-week-v1:";
 const Snapshot = z.object({
   scope: z.string(),
@@ -90,10 +93,12 @@ export function previousWeek(
     const prior = readSnapshot(cwd, cfg.output.folder, name, before);
     if (!prior || prior.scope !== scope) return null;
     if (cfg.signals.azuredevops) {
-      delete prior.values.blockers;
-      const count = prior.values[azureBlockers];
-      if (count !== undefined) prior.values.blockers = count;
-      delete prior.values[azureBlockers];
+      for (const [metric, key] of azureKeys) {
+        delete prior.values[metric];
+        const count = prior.values[key];
+        if (count !== undefined) prior.values[metric] = count;
+        delete prior.values[key];
+      }
     }
     return prior;
   } catch {
@@ -111,8 +116,9 @@ export function weeklyFilename(cwd: string, folder: string, brief: Brief): strin
     throw new Error(
       "Weekly report belongs to another project scope. Choose another output folder.",
     );
-  for (const key of [...builtins, azureBlockers]) {
-    if (key === "blockers" && current.values[azureBlockers] !== undefined) continue;
+  for (const key of [...builtins, ...azureKeys.values()]) {
+    const replacement = azureKeys.get(key);
+    if (replacement && current.values[replacement] !== undefined) continue;
     if (prior.values[key] !== undefined && current.values[key] === undefined)
       return name.replace(/-brief\.md$/, ".partial-brief.md");
   }
@@ -140,10 +146,13 @@ export function annotate(
   const values: Record<string, number> = {};
   for (const s of brief.kpi_scorecard.scores)
     if (builtins.has(s.name) && typeof s.value === "number") values[s.name] = s.value;
-  // Older readers also skip the incompatible count when rolling back.
-  if (values.blockers !== undefined && bundle.sets.some((s) => s.source === "azuredevops")) {
-    values[azureBlockers] = values.blockers;
-    delete values.blockers;
+  // Older readers also skip the incompatible counts when rolling back.
+  if (bundle.sets.some((s) => s.source === "azuredevops")) {
+    for (const [metric, key] of azureKeys) {
+      const count = values[metric];
+      if (count !== undefined) values[key] = count;
+      delete values[metric];
+    }
   }
   // Keep private render metadata out of dry-run JSON and model output.
   Object.defineProperty(brief, "weeklySnapshot", {

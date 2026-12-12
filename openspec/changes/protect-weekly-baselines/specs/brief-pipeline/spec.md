@@ -26,9 +26,9 @@ The shared Markdown brief SHALL show all requested decisions before the executiv
 - **WHEN** the decisions list is empty
 - **THEN** the executive summary remains first and the existing empty decisions section stays below risks
 
-### Requirement: Comparable Azure blocker history
-A report with Azure inputs SHALL compare only counts based on compatible blocker state rules.
+### Requirement: Comparable Azure work item history
+A report with Azure inputs SHALL compare only counts based on compatible blocker and closed-bug measurement rules.
 
-#### Scenario: Upgrading the blocker rules
-- **WHEN** an older Azure report used different completed states
-- **THEN** the blocker count establishes a fresh baseline and compatible measurements remain available
+#### Scenario: Upgrading the work item rules
+- **WHEN** an older Azure report used different completion states or observation times
+- **THEN** blocker and closed-bug counts establish fresh baselines and compatible measurements remain available

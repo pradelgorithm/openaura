@@ -27,3 +27,4 @@
 
 - [x] 6.1 Check decision order, handle refused links safely and document fallback behavior. (PR #40)
 - [x] 6.2 Distinguish Azure blocker counts produced under incompatible state rules. (PR #40)
+- [x] 6.3 Separate Azure closed-bug history across measurement rules and isolate the permission failure test. (PR #40)
