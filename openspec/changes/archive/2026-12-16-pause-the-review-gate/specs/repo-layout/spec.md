@@ -10,10 +10,10 @@ automated review is advisory. `v*` tags SHALL NOT be moved or deleted.
 - **WHEN** anyone pushes a commit straight to `main`
 - **THEN** GitHub rejects the push
 
-#### Scenario: A review thread is open
+#### Scenario: A blocking finding is open
 - **WHEN** the maintainer's PR passes every check but a review thread, such as a CodeRabbit finding, is unresolved
 - **THEN** the PR cannot be merged until the thread is resolved
 
-#### Scenario: The automated reviewer has no quota
-- **WHEN** a PR passes every check and CodeRabbit has not reviewed it
-- **THEN** the maintainer can merge it
+#### Scenario: A push after approval
+- **WHEN** a commit is pushed to a PR, whether or not CodeRabbit has reviewed or approved it
+- **THEN** the PR can merge once its checks pass and its threads are resolved, without waiting for an approval
