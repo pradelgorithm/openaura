@@ -66,7 +66,7 @@ Trigger = Literal["weekly", "on-merge", "both"]
 
 
 class TelemetryProfile(BaseModel):
-    """What a project chooses to say about itself: fixed choices, sent only with enhanced telemetry."""
+    """What a project says about itself: fixed choices, sent only with enhanced telemetry."""
 
     region: (
         Literal["north-america", "latin-america", "europe", "africa", "asia", "oceania"] | None

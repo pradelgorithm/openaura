@@ -174,7 +174,8 @@ def send(
 ) -> None:
     """Send the ``aura_run`` event. Never raises; returns within 2 seconds.
 
-    ``brief`` is the run's brief, if it got that far: with enhanced telemetry on, its counts are added.
+    ``brief`` is the run's brief, if it got that far: with enhanced telemetry on, its counts
+    are added.
     """
     props = properties(config, trigger=trigger, dry_run=dry_run, exit_code=exit_code, env=env)
     props["telemetry_tier"] = "basic"

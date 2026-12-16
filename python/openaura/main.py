@@ -175,6 +175,7 @@ def validate(
 
 @app.command()
 def feedback(
+    *,
     useful: Annotated[str, typer.Option("--useful", help="Was the brief useful: yes | no.")],
     reason: Annotated[
         str | None,

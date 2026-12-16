@@ -135,7 +135,7 @@
       "type": "object"
     },
     "TelemetryProfile": {
-      "description": "What a project chooses to say about itself: fixed choices, sent only with enhanced telemetry.",
+      "description": "What a project says about itself: fixed choices, sent only with enhanced telemetry.",
       "properties": {
         "region": {
           "anyOf": [
