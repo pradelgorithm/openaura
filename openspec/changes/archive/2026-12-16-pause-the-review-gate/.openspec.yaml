@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-16
+goal: A single maintainer can merge a pull request that passes every check without waiting for an automated reviewer's quota.
+affected_areas:
+  - repo-layout

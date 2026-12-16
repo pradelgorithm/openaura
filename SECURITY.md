@@ -118,8 +118,9 @@ ensuring Apache-2.0 compatibility, and documenting any relevant attribution or n
   SLSA build provenance and PEP 740 attestations, npm packages carry npm provenance, and the
   Python distributions are signed with Sigstore on the GitHub Release, next to their SLSA build
   provenance (`*.intoto.jsonl`).
-- Every PR to `main` needs an approving review (CodeRabbit's, once its blocking findings are
-  resolved), resolved threads and passing checks; commits on `main` are signed.
+- Every PR to `main` needs resolved review threads and passing checks; commits on `main` are signed.
+  An approving review is not required while the project has one maintainer, so the maintainer's own
+  PRs merge without a second reviewer; CodeRabbit's automated review is advisory.
 - pip-audit and `pnpm audit` fail CI on any known vulnerability in either lockfile.
 
 ## Security automation

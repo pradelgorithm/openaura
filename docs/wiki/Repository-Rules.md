@@ -5,11 +5,10 @@
 `main` is protected by a repository ruleset that applies to everyone, including admins (no bypass):
 
 - changes arrive only through a pull request (no direct pushes);
-- one approving review from someone other than whoever pushed last, and a new push dismisses earlier
-  approvals. CodeRabbit withholds approval while a major or critical finding is open and approves once
-  those are resolved; minor findings stay advisory (`auto_approvals` in `.coderabbit.yaml`; an author
-  cannot `@coderabbitai approve` their own PR). The maintainer can approve release-please and
-  Dependabot PRs;
+- no approving review is required (paused on 2026-12-16): with one maintainer the only possible
+  approver was CodeRabbit, and its free review limit kept blocking merges. CodeRabbit still reviews when
+  it has quota and its findings are advisory. Restore one required approval when a second maintainer
+  joins;
 - every review thread must be resolved;
 - every commit on `main` is signed (GitHub signs the squash merges);
 - merges are **squash only**, so every PR is one commit on `main`, titled with the PR title;
