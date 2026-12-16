@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/pradelgorithm/openaura/compare/v0.3.1...v0.4.0) (2026-12-16)
+
+
+### Features
+
+* add GitLab, measured weekly trends and guided CLI setup ([#37](https://github.com/pradelgorithm/openaura/issues/37)) ([199479d](https://github.com/pradelgorithm/openaura/commit/199479ddd0c3682f2c7bee250f1cdb0af45bf46b))
+* brief feedback and enhanced telemetry (counts and a declared team profile) ([#54](https://github.com/pradelgorithm/openaura/issues/54)) ([ec44517](https://github.com/pradelgorithm/openaura/commit/ec445170582b166fe782fef6887ad6286bbb5582))
+
+
+### Bug Fixes
+
+* protect weekly baselines, correct Azure counts and show decisions first ([#40](https://github.com/pradelgorithm/openaura/issues/40)) ([53695b7](https://github.com/pradelgorithm/openaura/commit/53695b780f45ce206213e8b36d78a9404770f775))
+
 ## [0.3.1](https://github.com/pradelgorithm/openaura/compare/v0.3.0...v0.3.1) (2026-12-11)
 
 
