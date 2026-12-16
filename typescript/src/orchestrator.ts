@@ -13,7 +13,7 @@ import {
   summarize,
 } from "./agents.js";
 import { annotate, previousWeek, scopeId } from "./history.js";
-import { measure } from "./metrics.js";
+import { activityCounts, measure } from "./metrics.js";
 import {
   type AuraConfig,
   allFailed,
@@ -122,6 +122,8 @@ export async function runAura(
     project: config.project,
     kpi_scorecard: scorecard,
   });
+  // Keep private telemetry metadata out of dry-run JSON, like the weekly snapshot.
+  Object.defineProperty(result, "activity", { value: activityCounts(signals) });
   if (trigger !== "on-merge") annotate(result, signals, scope, prior);
   return result;
 }

@@ -19,6 +19,7 @@ import httpx
 
 from openaura import __version__
 from openaura.agents._core import model_id
+from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig
 
 HOST = "https://eu.i.posthog.com"
@@ -35,6 +36,13 @@ NOTICE = (
     "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief "
     "content). Opt out with AURA_TELEMETRY=0: https://github.com/pradelgorithm/openaura/wiki/Telemetry"
 )
+NOTICE_ENHANCED = (
+    "OpenAURA sends pseudonymous usage data: version, model, sources, exit code, plus enhanced "
+    "data (counts of commits, merged PRs, closed issues and brief sections, a contributor band "
+    "and the team profile you declared). Never brief content, names or URLs. Basic only: "
+    "AURA_TELEMETRY_ENHANCED=0. Off: AURA_TELEMETRY=0. "
+    "https://github.com/pradelgorithm/openaura/wiki/Telemetry"
+)
 FEEDBACK_SENT = "Sent the event above, and nothing else, to OpenAURA's telemetry (best effort)."
 FEEDBACK_NOT_SENT = (
     "Nothing was sent (--dry-run, or telemetry is off). "
@@ -48,6 +56,33 @@ def enabled(config: AuraConfig, env: Mapping[str, str]) -> bool:
     if env.get("AURA_TELEMETRY", "").strip().lower() in ("0", "false", "off", "no"):
         return False
     return config.telemetry
+
+
+def enhanced(config: AuraConfig, env: Mapping[str, str]) -> bool:
+    """Whether a run that produced a brief adds the enhanced fields."""
+    if env.get("AURA_TELEMETRY_ENHANCED", "").strip().lower() in ("0", "false", "off", "no"):
+        return False
+    return config.telemetry_enhanced
+
+
+def notice(config: AuraConfig, env: Mapping[str, str]) -> str:
+    """What is printed before the pipeline starts: every kind of data this run may send."""
+    return NOTICE_ENHANCED if enhanced(config, env) else NOTICE
+
+
+def enhanced_properties(config: AuraConfig, brief: Brief) -> dict[str, object]:
+    """The enhanced part of an ``aura_run`` event (``shared/cases/enhanced-telemetry``).
+
+    Counts and fixed choices only: never a title, an author, a URL or brief text.
+    """
+    return {
+        **(brief._activity or {}),
+        "findings": len(brief.findings),
+        "risks": len(brief.risks_and_blockers),
+        "decisions": len(brief.decisions_needed),
+        "confidence": brief.confidence,
+        **{f"profile_{k}": v for k, v in config.telemetry_profile.model_dump().items()},
+    }
 
 
 def distinct_id(config: AuraConfig) -> str:
@@ -89,9 +124,12 @@ def properties(
 
 REASONS = ("accurate", "actionable", "stale", "wrong", "missing", "too-long")
 READERS = ("human", "agent")
+ROLES = ("pm", "engineer", "manager", "executive")
 
 
-def feedback_properties(*, useful: str, reason: str | None, reader: str) -> dict[str, object]:
+def feedback_properties(
+    *, useful: str, reason: str | None, reader: str, role: str | None = None
+) -> dict[str, object]:
     """The language-neutral part of an ``aura_feedback`` event (``shared/cases/feedback``).
 
     Fixed choices only, so no text can leave the project; anything else raises ``ValueError``.
@@ -102,7 +140,9 @@ def feedback_properties(*, useful: str, reason: str | None, reader: str) -> dict
         raise ValueError(f"--reason must be one of: {', '.join(REASONS)}")
     if reader not in READERS:
         raise ValueError(f"--reader must be one of: {', '.join(READERS)}")
-    return {"useful": useful == "yes", "reason": reason, "reader": reader}
+    if role is not None and role not in ROLES:
+        raise ValueError(f"--role must be one of: {', '.join(ROLES)}")
+    return {"useful": useful == "yes", "reason": reason, "reader": reader, "role": role}
 
 
 def event(name: str, config: AuraConfig, props: Mapping[str, object]) -> dict[str, object]:
@@ -124,10 +164,22 @@ def event(name: str, config: AuraConfig, props: Mapping[str, object]) -> dict[st
 
 
 def send(
-    config: AuraConfig, *, trigger: str, dry_run: bool, exit_code: int, env: Mapping[str, str]
+    config: AuraConfig,
+    *,
+    trigger: str,
+    dry_run: bool,
+    exit_code: int,
+    env: Mapping[str, str],
+    brief: Brief | None = None,
 ) -> None:
-    """Send the ``aura_run`` event. Never raises; returns within 2 seconds."""
+    """Send the ``aura_run`` event. Never raises; returns within 2 seconds.
+
+    ``brief`` is the run's brief, if it got that far: with enhanced telemetry on, its counts are added.
+    """
     props = properties(config, trigger=trigger, dry_run=dry_run, exit_code=exit_code, env=env)
+    props["telemetry_tier"] = "basic"
+    if brief is not None and enhanced(config, env):
+        props |= enhanced_properties(config, brief) | {"telemetry_tier": "enhanced"}
     deliver(event("aura_run", config, props))
 
 

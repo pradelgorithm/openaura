@@ -111,3 +111,29 @@ def measure(
     if bundle.warnings() and confidence == "high":
         confidence = "medium"
     return KPIScorecard(scores=scores, overall_confidence=confidence)
+
+
+def _band(count: int) -> str:
+    for limit, band in ((0, "0"), (1, "1"), (5, "2-5"), (20, "6-20")):
+        if count <= limit:
+            return band
+    return "21+"
+
+
+def activity_counts(signals: SignalsBundle) -> dict[str, object]:
+    """The period's activity as counts, for enhanced telemetry. Never titles, authors or URLs."""
+    sets = signals.sets
+    authors = {c.author for s in sets for c in s.commits} | {
+        p.author for s in sets for p in s.merged_prs
+    }
+    return {
+        # Distinct by URL, like `measure`: two sources can report the same item.
+        "commits": len({str(c.url) for s in sets for c in s.commits}),
+        "prs_merged": len({str(p.url) for s in sets for p in s.merged_prs}),
+        "issues_closed": len({str(i.url) for s in sets for i in s.closed_issues}),
+        "work_items_completed": len({str(w.url) for s in sets for w in s.completed_work_items}),
+        "releases": len({str(r.url) for s in sets for r in s.releases}),
+        # A band, not a number: this one is about people. Commit and PR author names can differ
+        # for one person, so it is approximate.
+        "contributors": _band(len(authors)),
+    }

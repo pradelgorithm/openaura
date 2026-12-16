@@ -2,6 +2,7 @@
   "properties": {
     "useful": true,
     "reason": null,
-    "reader": "human"
+    "reader": "human",
+    "role": null
   }
 }

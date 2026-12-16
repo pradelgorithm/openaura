@@ -2,6 +2,7 @@
   "properties": {
     "useful": false,
     "reason": "stale",
-    "reader": "agent"
+    "reader": "agent",
+    "role": null
   }
 }

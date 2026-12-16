@@ -90,6 +90,7 @@ def run(
     env = dict(os.environ)
     cfg: AuraConfig | None = None
     active_trigger: Trigger | None = None
+    brief: Brief | None = None
     code = 0
     try:
         try:
@@ -104,7 +105,7 @@ def run(
                 raise typer.Exit(EXIT_CONFIG)
             active_trigger = _resolve_trigger(trigger, cfg, env)
             if telemetry.enabled(cfg, env):
-                typer.secho(telemetry.NOTICE, err=True)
+                typer.secho(telemetry.notice(cfg, env), err=True)
             brief = asyncio.run(run_aura(cfg, active_trigger, Path.cwd(), env=env))
         except typer.BadParameter as exc:
             typer.secho(str(exc), fg=typer.colors.RED, err=True)
@@ -139,7 +140,14 @@ def run(
         raise
     finally:
         if cfg is not None and active_trigger is not None and telemetry.enabled(cfg, env):
-            telemetry.send(cfg, trigger=active_trigger, dry_run=dry_run, exit_code=code, env=env)
+            telemetry.send(
+                cfg,
+                trigger=active_trigger,
+                dry_run=dry_run,
+                exit_code=code,
+                env=env,
+                brief=brief,
+            )
 
 
 @app.command()
@@ -175,6 +183,10 @@ def feedback(
     reader: Annotated[
         str, typer.Option("--reader", help="Who read the brief: human | agent.")
     ] = "human",
+    role: Annotated[
+        str | None,
+        typer.Option("--role", help="Your role: " + " | ".join(telemetry.ROLES) + "."),
+    ] = None,
     config: Annotated[Path, typer.Option("--config", "-c", help="Path to aura.config.yml.")] = Path(
         "aura.config.yml"
     ),
@@ -185,7 +197,9 @@ def feedback(
     """Say whether a brief was useful. Fixed choices only: never text or brief content."""
     try:
         cfg = _load_config(config)
-        props = telemetry.feedback_properties(useful=useful, reason=reason, reader=reader)
+        props = telemetry.feedback_properties(
+            useful=useful, reason=reason, reader=reader, role=role
+        )
     except (typer.BadParameter, ValueError) as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(EXIT_CONFIG) from exc

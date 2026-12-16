@@ -13,11 +13,15 @@ from typer.testing import CliRunner
 
 from openaura import main as cli
 from openaura import telemetry
+from openaura.metrics import activity_counts
+from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig
-from tests.conftest import SHARED
+from openaura.models.signals import SignalsBundle
+from tests.conftest import SHARED, assert_golden
 
 CASES = sorted((SHARED / "cases" / "telemetry").iterdir())
 FEEDBACK_CASES = sorted((SHARED / "cases" / "feedback").iterdir())
+ENHANCED_CASES = sorted((SHARED / "cases" / "enhanced-telemetry").iterdir())
 ENDPOINT = f"{telemetry.HOST}/i/v1/analytics/events"
 
 
@@ -204,7 +208,7 @@ def test_feedback_sends_only_the_fixed_choices(tmp_path, monkeypatch) -> None:
     assert event["event"] == "aura_feedback"
     assert event["options"] == {"process_person_profile": False}
     assert set(event["properties"]) == {
-        *("useful", "reason", "reader"),
+        *("useful", "reason", "reader", "role"),
         *("version", "runtime", "runtime_version", "os"),
     }
     assert event["properties"]["useful"] is False
@@ -246,3 +250,74 @@ def test_feedback_rejects_free_text(tmp_path, monkeypatch, args) -> None:
         result = CliRunner().invoke(cli.app, ["feedback", "-c", str(_project(tmp_path)), *args])
     assert result.exit_code != 0
     assert not route.called
+
+
+@pytest.mark.parametrize("case", ENHANCED_CASES, ids=[c.name for c in ENHANCED_CASES])
+def test_shared_enhanced_case(case: Path) -> None:
+    c = json.loads((case / "case.json").read_text())
+    brief = Brief.model_validate(c["brief"])
+    brief._activity = activity_counts(SignalsBundle.model_validate(c["signals"]))
+    props = telemetry.enhanced_properties(AuraConfig.model_validate(c["config"]), brief)
+    text = json.dumps({"properties": props}, indent=2) + "\n"
+    assert "Private" not in text and "http" not in text and "ana" not in text
+    assert_golden(case / "expected.json", text)
+
+
+def _brief() -> Brief:
+    case = json.loads((ENHANCED_CASES[-1] / "case.json").read_text())
+    brief = Brief.model_validate(case["brief"])
+    brief._activity = activity_counts(SignalsBundle.model_validate(case["signals"]))
+    return brief
+
+
+@pytest.mark.parametrize(
+    ("env", "tier", "notice"),
+    [
+        ({}, "enhanced", "AURA_TELEMETRY_ENHANCED=0"),
+        ({"AURA_TELEMETRY_ENHANCED": "0"}, "basic", ""),
+    ],
+)
+def test_a_run_discloses_then_sends_its_tier(tmp_path, monkeypatch, env, tier, notice) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    seen: list[str] = []
+
+    async def fake_run(*_args, **_kwargs):
+        seen.append("pipeline")
+        return _brief()
+
+    monkeypatch.setattr(cli, "run_aura", fake_run)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path)), "--dry-run"])
+    assert result.exit_code == 0
+    assert notice in result.output and ("enhanced" in result.output) is (tier == "enhanced")
+    assert result.output.index("AURA_TELEMETRY=0") < result.output.index(
+        '"project"'
+    )  # disclosed first
+    (event,) = json.loads(route.calls.last.request.content)["batch"]
+    assert event["properties"]["telemetry_tier"] == tier
+    assert ("prs_merged" in event["properties"]) is (tier == "enhanced")
+    assert ("profile_sector" in event["properties"]) is (tier == "enhanced")
+
+
+def test_a_run_without_a_brief_stays_basic(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+
+    async def fake_run(*_args, **_kwargs):
+        raise cli.AuraRunError("all_connectors_failed", "nothing")
+
+    monkeypatch.setattr(cli, "run_aura", fake_run)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        CliRunner().invoke(cli.app, ["run", "-c", str(_project(tmp_path))])
+    (event,) = json.loads(route.calls.last.request.content)["batch"]
+    assert event["properties"]["telemetry_tier"] == "basic"
+    assert "commits" not in event["properties"]

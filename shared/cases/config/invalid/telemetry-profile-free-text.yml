@@ -1,0 +1,6 @@
+project: x
+signals:
+  github:
+    repo: o/r
+telemetry_profile:
+  sector: "Acme Hospital Group"

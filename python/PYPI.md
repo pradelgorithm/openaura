@@ -154,7 +154,9 @@ Each brief is markdown, intended to be committed back to the same repository by 
 ## Telemetry
 
 OpenAURA sends one pseudonymous usage event per run (version, model, sources, exit code; never brief
-content). Turn it off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Readers can run
+content). Enhanced telemetry, on by default and named in the notice printed before each run, adds
+activity counts, a contributor band and the team profile you declare; `AURA_TELEMETRY_ENHANCED=0` turns
+that part off. Turn everything off with `AURA_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry: false`. Readers can run
 `aura feedback --useful yes|no` to say whether a brief helped: fixed choices only, never text. Details:
 [Telemetry](https://github.com/pradelgorithm/openaura/wiki/Telemetry).
 

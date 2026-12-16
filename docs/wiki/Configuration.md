@@ -29,6 +29,10 @@ custom_kpis: []
 output:
   folder: "aura-docs"              # relative, no '..'
 telemetry: true                    # pseudonymous usage event per run; see Telemetry
+telemetry_enhanced: true           # adds activity counts and telemetry_profile; see Telemetry
+telemetry_profile:                 # optional, fixed choices only
+  sector: software
+  team_size: "6-20"
 ```
 
 Add an optional `aura.md` next to it with project context (sprint goal, team, KPI targets); a starter

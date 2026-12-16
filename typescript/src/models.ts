@@ -158,7 +158,11 @@ export const Brief = z.object({
   confidence: Confidence.default("medium"),
   connector_warnings: strings(),
 });
-export type Brief = z.infer<typeof Brief> & { weeklySnapshot?: string };
+export type Brief = z.infer<typeof Brief> & {
+  weeklySnapshot?: string;
+  /** Enhanced telemetry counts; private like `weeklySnapshot`. */
+  activity?: Record<string, unknown>;
+};
 
 // ── Config (aura.config.yml) ────────────────────────────────────────────────
 export const GitHubConfig = z.object({
@@ -198,6 +202,19 @@ export const SignalsConfig = z
     (s) => s.github !== null || s.azuredevops !== null || s.gitlab !== null,
     "signals must enable at least one of: github, azuredevops, gitlab",
   );
+/** What a project chooses to say about itself: fixed choices, sent only with enhanced telemetry. */
+export const TelemetryProfile = z.object({
+  region: z
+    .enum(["north-america", "latin-america", "europe", "africa", "asia", "oceania"])
+    .nullable()
+    .default(null),
+  sector: z
+    .enum(["software", "finance", "health", "education", "public", "other"])
+    .nullable()
+    .default(null),
+  team_size: z.enum(["1-5", "6-20", "21-100", "101+"]).nullable().default(null),
+  way_of_working: z.enum(["scrum", "kanban", "other"]).nullable().default(null),
+});
 export const Trigger = z.enum(["weekly", "on-merge", "both"]);
 export type Trigger = z.infer<typeof Trigger>;
 export const AuraConfig = z.object({
@@ -228,5 +245,17 @@ export const AuraConfig = z.object({
     .boolean()
     .default(true)
     .describe("Send one pseudonymous usage event per run (no brief content); see the wiki."),
+  telemetry_enhanced: z
+    .boolean()
+    .default(true)
+    .describe(
+      "Add activity counts, the brief's shape and telemetry_profile to the usage event (never titles, names or URLs); see the wiki.",
+    ),
+  telemetry_profile: TelemetryProfile.default({
+    region: null,
+    sector: null,
+    team_size: null,
+    way_of_working: null,
+  }).describe("Optional fixed-choice description of the team, sent with enhanced telemetry."),
 });
 export type AuraConfig = z.infer<typeof AuraConfig>;

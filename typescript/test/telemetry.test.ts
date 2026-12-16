@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EXIT_AGENT, EXIT_ALL_CONNECTORS_FAILED, EXIT_CONFIG, main } from "../src/cli.js";
-import { AuraConfig } from "../src/models.js";
+import { activityCounts } from "../src/metrics.js";
+import { AuraConfig, Brief, SignalsBundle } from "../src/models.js";
 import { AuraRunError, runAura } from "../src/orchestrator.js";
 import { SHARED_DIR } from "../src/shared.js";
 import * as telemetry from "../src/telemetry.js";
@@ -141,7 +142,7 @@ describe("aura feedback", () => {
     expect(event.event).toBe("aura_feedback");
     expect(event.options).toEqual({ process_person_profile: false });
     expect(Object.keys(event.properties).sort()).toEqual(
-      ["os", "reader", "reason", "runtime", "runtime_version", "useful", "version"].sort(),
+      ["os", "reader", "reason", "role", "runtime", "runtime_version", "useful", "version"].sort(),
     );
     expect(event.properties.useful).toBe(false);
     expect(sent).not.toMatch(/o\/r/);
@@ -167,5 +168,62 @@ describe("aura feedback", () => {
     const fetchMock = stubFetch();
     expect(await main(["feedback", ...args], {}, dir())).toBe(EXIT_CONFIG);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+const ENHANCED_CASES = join(SHARED_DIR, "cases", "enhanced-telemetry");
+const enhancedCase = (name: string) => {
+  const read = (file: string) => JSON.parse(readFileSync(join(ENHANCED_CASES, name, file), "utf8"));
+  const c = read("case.json");
+  const brief: Brief = Brief.parse(c.brief);
+  brief.activity = activityCounts(SignalsBundle.parse(c.signals));
+  return { cfg: AuraConfig.parse(c.config), brief, expected: read("expected.json") };
+};
+
+describe("shared enhanced telemetry cases", () => {
+  it.each(readdirSync(ENHANCED_CASES).sort())("%s", (name) => {
+    const { cfg, brief, expected } = enhancedCase(name);
+    const props = telemetry.enhancedProperties(cfg, brief);
+    expect(props).toEqual(expected.properties);
+    expect(JSON.stringify(props)).not.toMatch(/Private|http|ana"/);
+  });
+});
+
+describe("enhanced telemetry on aura run", () => {
+  const dir = () => {
+    const d = mkdtempSync(join(tmpdir(), "aura-enhanced-"));
+    writeFileSync(join(d, "aura.config.yml"), "project: p\nsignals:\n  github:\n    repo: o/r\n");
+    return d;
+  };
+  const env = { GITHUB_TOKEN: "t", ANTHROPIC_API_KEY: "k" };
+  const sent = (fetchMock: ReturnType<typeof vi.fn>) =>
+    JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body)).batch[0]
+      .properties;
+
+  it.each([
+    [{}, "enhanced"],
+    [{ AURA_TELEMETRY_ENHANCED: "0" }, "basic"],
+  ])("discloses, then sends its tier: %j → %s", async (extra, tier) => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(runAura).mockImplementationOnce(async () => {
+      expect(stderr).toContain("AURA_TELEMETRY=0"); // disclosed before the pipeline starts
+      return enhancedCase("github-with-profile").brief;
+    });
+    expect(await main(["run", "--dry-run"], { ...env, ...extra }, dir())).toBe(0);
+    expect(stderr.includes("AURA_TELEMETRY_ENHANCED=0")).toBe(tier === "enhanced");
+    const props = sent(fetchMock);
+    expect(props.telemetry_tier).toBe(tier);
+    expect("prs_merged" in props).toBe(tier === "enhanced");
+    expect("profile_sector" in props).toBe(tier === "enhanced");
+  });
+
+  it("stays basic when the run produced no brief", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(runAura).mockRejectedValueOnce(new AuraRunError("all_connectors_failed", "none"));
+    await main(["run"], env, dir());
+    expect(sent(fetchMock).telemetry_tier).toBe("basic");
+    expect("commits" in sent(fetchMock)).toBe(false);
   });
 });

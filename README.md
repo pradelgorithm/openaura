@@ -209,7 +209,10 @@ weekly-brief:
 ## Telemetry
 
 Open AURA sends one pseudonymous usage event per run. It includes the version, model,
-sources and exit code. Brief content stays out of telemetry. Set `AURA_TELEMETRY=0`,
+sources and exit code. Enhanced telemetry, on by default and named in the notice each run prints
+first, adds counts of commits, merged PRs and closed issues, a contributor band and the team profile
+you declare; `AURA_TELEMETRY_ENHANCED=0` turns that part off. Brief content stays out of telemetry.
+Set `AURA_TELEMETRY=0`,
 `DO_NOT_TRACK=1` or `telemetry: false` to opt out. Readers can run `aura feedback --useful yes|no`
 to say whether a brief helped; it accepts fixed choices only, never text. See
 [Telemetry](docs/wiki/Telemetry.md).

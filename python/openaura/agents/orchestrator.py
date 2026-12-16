@@ -15,7 +15,7 @@ from openaura.agents.gatherer import GATHER_PROMPT, build_gatherer, gather_signa
 from openaura.agents.scorer import build_scorer, score_prompt
 from openaura.agents.summarizer import build_summarizer, summarize_prompt
 from openaura.history import annotate, previous_week, scope_id
-from openaura.metrics import measure
+from openaura.metrics import activity_counts, measure
 from openaura.models.brief import Brief
 from openaura.models.config import AuraConfig, Trigger
 from openaura.models.signals import SignalsBundle
@@ -120,6 +120,7 @@ async def run_aura(
     brief.generated_at = datetime.now(UTC)
     brief.project = config.project
     brief.kpi_scorecard = scorecard
+    brief._activity = activity_counts(signals)
     if trigger != "on-merge":
         annotate(brief, signals, scope, prior)
     return brief

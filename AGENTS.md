@@ -74,7 +74,7 @@ For docs-only changes, at minimum review the rendered Markdown where practical a
   they have been deliberately redacted.
 - Use `https://` for connector base URLs.
 - Telemetry sends only the fields listed in `docs/wiki/Telemetry.md`. Adding one means updating that
-  page and `shared/cases/telemetry/` (or `shared/cases/feedback/`), and it must never carry content,
+  page and its `shared/cases/` folder (`telemetry/`, `enhanced-telemetry/` or `feedback/`), and it must never carry content,
   names, URLs or secrets. `aura feedback` takes fixed choices only: never add a free-text option.
 - Prefer safe Python APIs. Do not use `exec` or `eval` on untrusted input, and avoid
   shell execution unless there is a clear need and arguments are safely structured.

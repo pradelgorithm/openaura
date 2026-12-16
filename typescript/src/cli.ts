@@ -40,6 +40,7 @@ Options:
       --useful <yes|no>  feedback: was the brief useful (required)
       --reason <choice>  feedback: accurate | actionable | stale | wrong | missing | too-long
       --reader <who>     feedback: human | agent (default: human)
+      --role <role>      feedback: pm | engineer | manager | executive
   -h, --help           Show this help
 `;
 
@@ -194,16 +195,19 @@ export async function main(
       const trigger = resolveTrigger(values.trigger, cfg, env);
       const dryRun = Boolean(values["dry-run"]);
       const track = telemetry.enabled(cfg, env);
-      if (track) err(telemetry.NOTICE);
+      if (track) err(telemetry.notice(cfg, env));
       let exitCode = 1;
+      let brief: Brief | undefined;
       try {
-        exitCode = await runCommand(cfg, trigger, dryRun, env, cwd, out, err);
+        exitCode = await runCommand(cfg, trigger, dryRun, env, cwd, out, err, (b) => {
+          brief = b;
+        });
         return exitCode;
       } catch (e) {
         if (e instanceof AuraRunError) exitCode = runErrorCode(e);
         throw e;
       } finally {
-        if (track) await telemetry.send(cfg, { trigger, dryRun, exitCode, env });
+        if (track) await telemetry.send(cfg, { trigger, dryRun, exitCode, env }, brief);
       }
     }
 
@@ -233,8 +237,10 @@ async function runCommand(
   cwd: string,
   out: (text: string) => void,
   err: (text: string) => void,
+  onBrief: (brief: Brief) => void,
 ): Promise<number> {
   const brief = await runAura(cfg, trigger, cwd, { env });
+  onBrief(brief);
   if (dryRun) {
     out(`${JSON.stringify(brief, null, 2)}\n`);
     return 0;
@@ -265,6 +271,7 @@ function parse(argv: string[]) {
       useful: { type: "string" },
       reason: { type: "string" },
       reader: { type: "string" },
+      role: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });

@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-16
+goal: The maintainer can relate how useful briefs are to how much work a project does and what kind of team it is, from counts and fixed choices only, disclosed before every run.
+affected_areas:
+  - cli
+  - shared-contract

@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "commits": 0,
+    "prs_merged": 0,
+    "issues_closed": 0,
+    "work_items_completed": 2,
+    "releases": 0,
+    "contributors": "0",
+    "findings": 0,
+    "risks": 0,
+    "decisions": 0,
+    "confidence": "low",
+    "profile_region": null,
+    "profile_sector": null,
+    "profile_team_size": null,
+    "profile_way_of_working": null
+  }
+}

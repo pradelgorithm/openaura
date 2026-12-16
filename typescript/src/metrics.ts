@@ -118,3 +118,27 @@ export function measure(
       partial && model.overall_confidence === "high" ? "medium" : model.overall_confidence,
   };
 }
+
+const band = (count: number): string =>
+  count === 0 ? "0" : count === 1 ? "1" : count <= 5 ? "2-5" : count <= 20 ? "6-20" : "21+";
+
+/** The period's activity as counts, for enhanced telemetry. Never titles, authors or URLs. */
+export function activityCounts(bundle: SignalsBundle): Record<string, unknown> {
+  const sets = bundle.sets;
+  const distinct = (urls: string[]) => new Set(urls).size;
+  const authors = new Set([
+    ...sets.flatMap((s) => s.commits.map((c) => c.author)),
+    ...sets.flatMap((s) => s.merged_prs.map((p) => p.author)),
+  ]);
+  return {
+    // Distinct by URL, like `measure`: two sources can report the same item.
+    commits: distinct(sets.flatMap((s) => s.commits.map((c) => c.url))),
+    prs_merged: distinct(sets.flatMap((s) => s.merged_prs.map((p) => p.url))),
+    issues_closed: distinct(sets.flatMap((s) => s.closed_issues.map((i) => i.url))),
+    work_items_completed: distinct(sets.flatMap((s) => s.completed_work_items.map((w) => w.url))),
+    releases: distinct(sets.flatMap((s) => s.releases.map((r) => r.url))),
+    // A band, not a number: this one is about people. Commit and PR author names can differ
+    // for one person, so it is approximate.
+    contributors: band(authors.size),
+  };
+}

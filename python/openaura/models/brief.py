@@ -27,6 +27,7 @@ class RiskItem(BaseModel):
 
 class Brief(BaseModel):
     _weekly_snapshot: str | None = PrivateAttr(default=None)
+    _activity: dict[str, object] | None = PrivateAttr(default=None)  # enhanced telemetry counts
     project: str
     period_start: date
     period_end: date

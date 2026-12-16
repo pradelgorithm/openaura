@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "commits": 3,
+    "prs_merged": 2,
+    "issues_closed": 1,
+    "work_items_completed": 0,
+    "releases": 1,
+    "contributors": "2-5",
+    "findings": 2,
+    "risks": 2,
+    "decisions": 2,
+    "confidence": "medium",
+    "profile_region": "latin-america",
+    "profile_sector": "software",
+    "profile_team_size": "6-20",
+    "profile_way_of_working": "scrum"
+  }
+}

@@ -16,6 +16,7 @@ Event `aura_run`, to the project's PostHog (EU cloud, client IP addresses discar
 | `trigger`, `dry_run`, `exit_code` | `weekly`, `false`, `0` |
 | `sources` | Configured source types only, drawn from `azuredevops`, `github` and `gitlab` |
 | `kpi_count`, `custom_kpi_count` | `4`, `1` |
+| `telemetry_tier` | `basic` or `enhanced` (see below) |
 
 The event's ID is a **pseudonymous project ID**: the first 16 hex characters of
 `sha256("openaura:" + <GitHub repo slug, or the project name>)`. It lets runs of one project be
@@ -27,6 +28,40 @@ environment values or anything from `aura.md`.
 
 A run that fails before the pipeline starts (bad config, missing environment variables) sends nothing.
 Sending gives up after 2 seconds and can never change a run's output or exit code.
+
+## Enhanced telemetry
+
+Enhanced telemetry is **on by default**. When a run produces a brief, the same `aura_run` event also
+carries counts and the profile you chose to declare, so the maintainers can relate how briefs are used
+to how busy a project is and what kind of team runs it. Before the pipeline starts, the notice on
+stderr names these fields and the switch that turns them off.
+
+| Field | What it is |
+|---|---|
+| `commits`, `prs_merged`, `issues_closed`, `work_items_completed`, `releases` | Exact counts for the brief's period |
+| `contributors` | A band, never a number or a list: `0`, `1`, `2-5`, `6-20` or `21+` distinct commit and pull request authors (approximate) |
+| `findings`, `risks`, `decisions`, `confidence` | How many items the brief has in each section, and its confidence level |
+| `profile_region`, `profile_sector`, `profile_team_size`, `profile_way_of_working` | What `telemetry_profile` declares in `aura.config.yml`; `null` when not declared |
+
+Still never sent: titles, messages, author names, URLs or any brief text. Location is never derived
+from an IP address; the only location is the region you declare.
+
+**Know before you keep it on:** exact weekly counts can identify a public repository, because anyone
+can count its commits and merged pull requests for a week and compare. If that matters, turn the tier
+off. A run that fails before a brief exists sends the basic fields only.
+
+Declare a profile (every key is optional, and only these values are accepted):
+
+```yaml
+telemetry_profile:
+  region: latin-america      # north-america | latin-america | europe | africa | asia | oceania
+  sector: software           # software | finance | health | education | public | other
+  team_size: "6-20"          # "1-5" | "6-20" | "21-100" | "101+"
+  way_of_working: scrum      # scrum | kanban | other
+```
+
+Turn only this tier off, keeping the basic event: `AURA_TELEMETRY_ENHANCED=0` (or `false`, `off`,
+`no`), or `telemetry_enhanced: false` in `aura.config.yml`.
 
 ## Feedback
 
@@ -44,6 +79,7 @@ It sends event `aura_feedback` under the same pseudonymous project ID, with no p
 | `useful` | `true` or `false` (`--useful yes` or `no`, required) |
 | `reason` | `accurate`, `actionable`, `stale`, `wrong`, `missing`, `too-long`, or `null` when not given |
 | `reader` | `human` (default) or `agent` |
+| `role` | `pm`, `engineer`, `manager`, `executive`, or `null` when not given (`--role`) |
 | `version`, `runtime`, `runtime_version`, `os` | as in `aura_run` |
 
 **The command takes fixed choices only.** There is no free-text field, so a person or an AI agent
@@ -68,4 +104,4 @@ Each run that sends prints a one-line notice to stderr with the opt-out. The sam
 ## Where it lives
 
 `python/openaura/telemetry.py` and `typescript/src/telemetry.ts`; both pass the same golden cases in
-`shared/cases/telemetry/` and `shared/cases/feedback/`.
+`shared/cases/telemetry/`, `shared/cases/enhanced-telemetry/` and `shared/cases/feedback/`.
