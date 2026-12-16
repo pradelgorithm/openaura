@@ -25,6 +25,7 @@ Commands:
   demo       Print a fictional brief offline, without credentials.
   run        Run the full AURA pipeline and write the brief to the configured folder.
   validate   Validate the config and that required env vars are present. No API calls.
+  feedback   Say whether a brief was useful. Fixed choices only: never text or brief content.
   manifesto  Print the bundled AURA Protocol manifesto.
 
 Options:
@@ -33,9 +34,12 @@ Options:
       --repo <path>    init: repository path or GitLab project ID (optional on Azure)
       --offline        doctor: skip connector requests
   -c, --config <path>  Path to aura.config.yml (default: aura.config.yml)
-      --dry-run        run: print the brief JSON; don't write to disk
+      --dry-run        run: print the brief JSON; don't write to disk. feedback: print the event; send nothing
       --trigger <t>    run: override trigger: weekly | on-merge
   -v, --verbose        run: debug logging
+      --useful <yes|no>  feedback: was the brief useful (required)
+      --reason <choice>  feedback: accurate | actionable | stale | wrong | missing | too-long
+      --reader <who>     feedback: human | agent (default: human)
   -h, --help           Show this help
 `;
 
@@ -159,6 +163,27 @@ export async function main(
       return 0;
     }
 
+    if (command === "feedback") {
+      const cfg = load(configPath);
+      let props: Record<string, unknown>;
+      try {
+        // Free text has nowhere to go: a stray argument is an error, not a note.
+        if (positionals.length > 1) throw new Error(`unexpected argument '${positionals[1]}'`);
+        props = telemetry.feedbackProperties(values);
+      } catch (e) {
+        throw new BadParameter((e as Error).message);
+      }
+      const event = telemetry.buildEvent("aura_feedback", cfg, props);
+      out(`${JSON.stringify(event, null, 2)}\n`);
+      if (values["dry-run"] || !telemetry.enabled(cfg, env)) {
+        err(telemetry.FEEDBACK_NOT_SENT);
+        return 0;
+      }
+      await telemetry.deliver(event);
+      err(telemetry.FEEDBACK_SENT);
+      return 0;
+    }
+
     if (command === "run") {
       const cfg = load(configPath);
       const missing = requiredEnvVars(cfg).filter((name) => !env[name]);
@@ -237,6 +262,9 @@ function parse(argv: string[]) {
       "dry-run": { type: "boolean" },
       trigger: { type: "string" },
       verbose: { type: "boolean", short: "v" },
+      useful: { type: "string" },
+      reason: { type: "string" },
+      reader: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });

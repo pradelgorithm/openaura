@@ -164,6 +164,7 @@ Review the evidence and any connector warnings before sharing the file.
 | Command | When to use it |
 | --- | --- |
 | `aura doctor` | Check config, environment and source access without a model call. Add `--offline` to skip network requests. |
+| `aura feedback` | Say whether a brief was useful: `--useful yes\|no`, optional `--reason` and `--reader`. Fixed choices only; `--dry-run` prints the event without sending. |
 | `aura run --dry-run` | Preview the brief as JSON without writing a file. This still calls the model and may incur charges. |
 | `aura run --trigger on-merge` | Report from the date of the latest brief, or the last 24 hours if none exists. Writes a separate `*.on-merge-brief.md` file. |
 | `aura manifesto` | Read the principles behind the brief. |
@@ -209,7 +210,9 @@ weekly-brief:
 
 Open AURA sends one pseudonymous usage event per run. It includes the version, model,
 sources and exit code. Brief content stays out of telemetry. Set `AURA_TELEMETRY=0`,
-`DO_NOT_TRACK=1` or `telemetry: false` to opt out. See [Telemetry](docs/wiki/Telemetry.md).
+`DO_NOT_TRACK=1` or `telemetry: false` to opt out. Readers can run `aura feedback --useful yes|no`
+to say whether a brief helped; it accepts fixed choices only, never text. See
+[Telemetry](docs/wiki/Telemetry.md).
 
 ## Contributing
 

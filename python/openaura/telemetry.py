@@ -1,4 +1,4 @@
-"""Pseudonymous usage telemetry: one event per ``aura run``, never brief content.
+"""Pseudonymous telemetry: one event per ``aura run`` or ``aura feedback``, never brief content.
 
 Every field and the opt-out: https://github.com/pradelgorithm/openaura/wiki/Telemetry
 """
@@ -34,6 +34,11 @@ TOKEN = "phc_ph3UvkGzDY249n5XSVFJ6kTSQhK6G84QDed7H2gqpH7c"  # noqa: S105 - publi
 NOTICE = (
     "OpenAURA sends pseudonymous usage data (version, model, sources, exit code; never brief "
     "content). Opt out with AURA_TELEMETRY=0: https://github.com/pradelgorithm/openaura/wiki/Telemetry"
+)
+FEEDBACK_SENT = "Sent the event above, and nothing else, to OpenAURA's telemetry (best effort)."
+FEEDBACK_NOT_SENT = (
+    "Nothing was sent (--dry-run, or telemetry is off). "
+    "To give this feedback anyway, share the event above with the maintainers."
 )
 
 
@@ -82,25 +87,53 @@ def properties(
     }
 
 
-def send(
-    config: AuraConfig, *, trigger: str, dry_run: bool, exit_code: int, env: Mapping[str, str]
-) -> None:
-    """Send the event (PostHog capture v1). Never raises; returns within 2 seconds."""
-    now = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    event = {
-        "event": "aura_run",
+REASONS = ("accurate", "actionable", "stale", "wrong", "missing", "too-long")
+READERS = ("human", "agent")
+
+
+def feedback_properties(*, useful: str, reason: str | None, reader: str) -> dict[str, object]:
+    """The language-neutral part of an ``aura_feedback`` event (``shared/cases/feedback``).
+
+    Fixed choices only, so no text can leave the project; anything else raises ``ValueError``.
+    """
+    if useful not in ("yes", "no"):
+        raise ValueError("--useful must be yes or no")
+    if reason is not None and reason not in REASONS:
+        raise ValueError(f"--reason must be one of: {', '.join(REASONS)}")
+    if reader not in READERS:
+        raise ValueError(f"--reader must be one of: {', '.join(READERS)}")
+    return {"useful": useful == "yes", "reason": reason, "reader": reader}
+
+
+def event(name: str, config: AuraConfig, props: Mapping[str, object]) -> dict[str, object]:
+    """The whole event as sent: ``props`` plus the version, runtime and OS."""
+    return {
+        "event": name,
         "uuid": str(uuid.uuid4()),
         "distinct_id": distinct_id(config),
-        "timestamp": now,
+        "timestamp": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "options": {"process_person_profile": False},
         "properties": {
-            **properties(config, trigger=trigger, dry_run=dry_run, exit_code=exit_code, env=env),
+            **props,
             "version": __version__,
             "runtime": "python",
             "runtime_version": platform.python_version(),
             "os": sys.platform,
         },
     }
+
+
+def send(
+    config: AuraConfig, *, trigger: str, dry_run: bool, exit_code: int, env: Mapping[str, str]
+) -> None:
+    """Send the ``aura_run`` event. Never raises; returns within 2 seconds."""
+    props = properties(config, trigger=trigger, dry_run=dry_run, exit_code=exit_code, env=env)
+    deliver(event("aura_run", config, props))
+
+
+def deliver(event: Mapping[str, object]) -> None:
+    """Post one event (PostHog capture v1). Never raises; returns within 2 seconds."""
+    now = str(event["timestamp"])
     headers = {
         "Authorization": f"Bearer {TOKEN}",
         "User-Agent": f"openaura/{__version__}",

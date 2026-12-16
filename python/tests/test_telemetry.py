@@ -17,6 +17,7 @@ from openaura.models.config import AuraConfig
 from tests.conftest import SHARED
 
 CASES = sorted((SHARED / "cases" / "telemetry").iterdir())
+FEEDBACK_CASES = sorted((SHARED / "cases" / "feedback").iterdir())
 ENDPOINT = f"{telemetry.HOST}/i/v1/analytics/events"
 
 
@@ -178,3 +179,70 @@ def test_an_unexpected_error_is_reported_as_1(tmp_path, monkeypatch) -> None:
     assert isinstance(result.exception, RuntimeError)
     (event,) = json.loads(route.calls.last.request.content)["batch"]
     assert event["properties"]["exit_code"] == 1
+
+
+@pytest.mark.parametrize("case", FEEDBACK_CASES, ids=[c.name for c in FEEDBACK_CASES])
+def test_shared_feedback_case(case: Path) -> None:
+    choices = json.loads((case / "case.json").read_text())
+    expected = json.loads((case / "expected.json").read_text())
+    if expected.get("invalid"):
+        with pytest.raises(ValueError, match="must be"):
+            telemetry.feedback_properties(**choices)
+    else:
+        assert telemetry.feedback_properties(**choices) == expected["properties"]
+
+
+def test_feedback_sends_only_the_fixed_choices(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    args = ["feedback", "-c", str(_project(tmp_path)), "--useful", "no", "--reason", "stale"]
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, [*args, "--reader", "agent"])
+    assert result.exit_code == 0
+    (event,) = json.loads(route.calls.last.request.content)["batch"]
+    assert event["event"] == "aura_feedback"
+    assert event["options"] == {"process_person_profile": False}
+    assert set(event["properties"]) == {
+        *("useful", "reason", "reader"),
+        *("version", "runtime", "runtime_version", "os"),
+    }
+    assert event["properties"]["useful"] is False
+    assert "o/r" not in route.calls.last.request.content.decode()
+    assert '"aura_feedback"' in result.output  # the event is shown to whoever sent it
+
+
+@pytest.mark.parametrize(
+    ("extra", "env"),
+    [(["--dry-run"], {}), ([], {"AURA_TELEMETRY": "0"}), ([], {"DO_NOT_TRACK": "1"})],
+)
+def test_feedback_prints_and_sends_nothing_when_off(tmp_path, monkeypatch, extra, env) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    args = ["feedback", "-c", str(_project(tmp_path)), "--useful", "yes", *extra]
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0
+    assert not route.called
+    assert '"useful": true' in result.output
+    assert "Nothing was sent" in result.output
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--useful", "no", "--reason", "the Q3 numbers for Acme are wrong"],
+        ["--useful", "yes", "the brief was great"],
+        ["--reason", "stale"],
+    ],
+)
+def test_feedback_rejects_free_text(tmp_path, monkeypatch, args) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post(ENDPOINT).mock(return_value=httpx.Response(200, json={"results": {}}))
+        result = CliRunner().invoke(cli.app, ["feedback", "-c", str(_project(tmp_path)), *args])
+    assert result.exit_code != 0
+    assert not route.called

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -162,6 +163,39 @@ def validate(
         f"config OK: project={cfg.project}, trigger={cfg.trigger}, folder={cfg.output.folder}",
         fg=typer.colors.GREEN,
     )
+
+
+@app.command()
+def feedback(
+    useful: Annotated[str, typer.Option("--useful", help="Was the brief useful: yes | no.")],
+    reason: Annotated[
+        str | None,
+        typer.Option("--reason", help="One of: " + " | ".join(telemetry.REASONS) + "."),
+    ] = None,
+    reader: Annotated[
+        str, typer.Option("--reader", help="Who read the brief: human | agent.")
+    ] = "human",
+    config: Annotated[Path, typer.Option("--config", "-c", help="Path to aura.config.yml.")] = Path(
+        "aura.config.yml"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the event; send nothing.")
+    ] = False,
+) -> None:
+    """Say whether a brief was useful. Fixed choices only: never text or brief content."""
+    try:
+        cfg = _load_config(config)
+        props = telemetry.feedback_properties(useful=useful, reason=reason, reader=reader)
+    except (typer.BadParameter, ValueError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(EXIT_CONFIG) from exc
+    event = telemetry.event("aura_feedback", cfg, props)
+    sys.stdout.write(json.dumps(event, indent=2) + "\n")
+    if dry_run or not telemetry.enabled(cfg, dict(os.environ)):
+        typer.secho(telemetry.FEEDBACK_NOT_SENT, err=True)
+        return
+    telemetry.deliver(event)
+    typer.secho(telemetry.FEEDBACK_SENT, err=True)
 
 
 @app.command()

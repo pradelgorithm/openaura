@@ -43,6 +43,18 @@ describe("shared telemetry cases", () => {
   });
 });
 
+const FEEDBACK_CASES = join(SHARED_DIR, "cases", "feedback");
+
+describe("shared feedback cases", () => {
+  it.each(readdirSync(FEEDBACK_CASES).sort())("%s", (name) => {
+    const read = (file: string) =>
+      JSON.parse(readFileSync(join(FEEDBACK_CASES, name, file), "utf8"));
+    const expected = read("expected.json");
+    if (expected.invalid) expect(() => telemetry.feedbackProperties(read("case.json"))).toThrow();
+    else expect(telemetry.feedbackProperties(read("case.json"))).toEqual(expected.properties);
+  });
+});
+
 describe("opt-out", () => {
   const cfg = (on: boolean) =>
     AuraConfig.parse({ project: "p", signals: { github: { repo: "o/r" } }, telemetry: on });
@@ -104,5 +116,56 @@ describe("aura run", () => {
     );
     vi.mocked(runAura).mockRejectedValueOnce(new AuraRunError("agent", "boom"));
     expect(await main(["run"], env, dir())).toBe(EXIT_AGENT);
+  });
+});
+
+describe("aura feedback", () => {
+  const dir = () => {
+    const d = mkdtempSync(join(tmpdir(), "aura-feedback-"));
+    writeFileSync(join(d, "aura.config.yml"), "project: p\nsignals:\n  github:\n    repo: o/r\n");
+    return d;
+  };
+  const stubFetch = () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+
+  it("sends only the fixed choices", async () => {
+    const fetchMock = stubFetch();
+    const args = ["feedback", "--useful", "no", "--reason", "stale", "--reader", "agent"];
+    expect(await main(args, {}, dir())).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const sent = String(fetchMock.mock.calls[0]?.[1]?.body);
+    const [event] = JSON.parse(sent).batch;
+    expect(event.event).toBe("aura_feedback");
+    expect(event.options).toEqual({ process_person_profile: false });
+    expect(Object.keys(event.properties).sort()).toEqual(
+      ["os", "reader", "reason", "runtime", "runtime_version", "useful", "version"].sort(),
+    );
+    expect(event.properties.useful).toBe(false);
+    expect(sent).not.toMatch(/o\/r/);
+    expect(stderr).toContain("Sent the event above");
+  });
+
+  it.each([
+    [["--dry-run"], {}],
+    [[], { AURA_TELEMETRY: "0" }],
+    [[], { DO_NOT_TRACK: "1" }],
+  ])("prints and sends nothing with %j %j", async (extra, env) => {
+    const fetchMock = stubFetch();
+    expect(await main(["feedback", "--useful", "yes", ...extra], env, dir())).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(stderr).toContain("Nothing was sent");
+  });
+
+  it.each([
+    [["--useful", "no", "--reason", "the Q3 numbers for Acme are wrong"]],
+    [["--useful", "yes", "the brief was great"]],
+    [["--reason", "stale"]],
+  ])("rejects free text: %j", async (args) => {
+    const fetchMock = stubFetch();
+    expect(await main(["feedback", ...args], {}, dir())).toBe(EXIT_CONFIG);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
