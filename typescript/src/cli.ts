@@ -46,6 +46,8 @@ Options:
 
 class BadParameter extends Error {}
 
+const FEEDBACK_OPTIONS = ["useful", "reason", "reader", "role", "config", "dry-run"];
+
 function load(path: string): AuraConfig {
   if (!existsSync(path)) throw new BadParameter(`config file not found: ${path}`);
   try {
@@ -170,6 +172,8 @@ export async function main(
       try {
         // Free text has nowhere to go: a stray argument is an error, not a note.
         if (positionals.length > 1) throw new Error(`unexpected argument '${positionals[1]}'`);
+        const stray = Object.keys(values).find((name) => !FEEDBACK_OPTIONS.includes(name));
+        if (stray) throw new Error(`--${stray} is not a feedback option`);
         props = telemetry.feedbackProperties(values);
       } catch (e) {
         throw new BadParameter((e as Error).message);
@@ -180,8 +184,9 @@ export async function main(
         err(telemetry.FEEDBACK_NOT_SENT);
         return 0;
       }
-      await telemetry.deliver(event);
-      err(telemetry.FEEDBACK_SENT);
+      err(
+        (await telemetry.deliver(event)) ? telemetry.FEEDBACK_SENT : telemetry.FEEDBACK_UNCONFIRMED,
+      );
       return 0;
     }
 

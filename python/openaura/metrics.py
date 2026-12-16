@@ -123,17 +123,25 @@ def _band(count: int) -> str:
 def activity_counts(signals: SignalsBundle) -> dict[str, object]:
     """The period's activity as counts, for enhanced telemetry. Never titles, authors or URLs."""
     sets = signals.sets
-    authors = {c.author for s in sets for c in s.commits} | {
-        p.author for s in sets for p in s.merged_prs
-    }
+
+    def in_window(instant: datetime) -> bool:  # like `measure`: a connector may return later items
+        return instant.tzinfo is not None and signals.period_start <= instant < signals.period_end
+
+    commits = [c for s in sets for c in s.commits if in_window(c.timestamp)]
+    merges = [p for s in sets for p in s.merged_prs if in_window(p.merged_at)]
+    issues = [i for s in sets for i in s.closed_issues if in_window(i.closed_at)]
+    items = [w for s in sets for w in s.completed_work_items if in_window(w.completed_date)]
+    releases = [r for s in sets for r in s.releases if in_window(r.published_at)]
     return {
         # Distinct by URL, like `measure`: two sources can report the same item.
-        "commits": len({str(c.url) for s in sets for c in s.commits}),
-        "prs_merged": len({str(p.url) for s in sets for p in s.merged_prs}),
-        "issues_closed": len({str(i.url) for s in sets for i in s.closed_issues}),
-        "work_items_completed": len({str(w.url) for s in sets for w in s.completed_work_items}),
-        "releases": len({str(r.url) for s in sets for r in s.releases}),
+        "commits": len({str(c.url) for c in commits}),
+        "prs_merged": len({str(p.url) for p in merges}),
+        "issues_closed": len({str(i.url) for i in issues}),
+        "work_items_completed": len({str(w.url) for w in items}),
+        "releases": len({str(r.url) for r in releases}),
         # A band, not a number: this one is about people. Commit and PR author names can differ
         # for one person, so it is approximate.
-        "contributors": _band(len(authors)),
+        "contributors": _band(len({c.author for c in commits} | {p.author for p in merges})),
+        # Above zero means the counts are a floor: that many sources failed or were incomplete.
+        "sources_degraded": sum(1 for s in sets if s.error_message or s.warnings),
     }

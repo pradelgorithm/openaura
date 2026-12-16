@@ -38,7 +38,8 @@ stderr names these fields and the switch that turns them off.
 
 | Field | What it is |
 |---|---|
-| `commits`, `prs_merged`, `issues_closed`, `work_items_completed`, `releases` | Exact counts for the brief's period |
+| `commits`, `prs_merged`, `issues_closed`, `work_items_completed`, `releases` | Exact counts of distinct items inside the brief's period |
+| `sources_degraded` | How many sources failed or returned warnings. Above `0`, the counts are a floor, not the full period |
 | `contributors` | A band, never a number or a list: `0`, `1`, `2-5`, `6-20` or `21+` distinct commit and pull request authors (approximate) |
 | `findings`, `risks`, `decisions`, `confidence` | How many items the brief has in each section, and its confidence level |
 | `profile_region`, `profile_sector`, `profile_team_size`, `profile_way_of_working` | What `telemetry_profile` declares in `aura.config.yml`; `null` when not declared |
@@ -88,7 +89,16 @@ an error and nothing is sent.
 
 The command always prints the exact event. It sends it only when telemetry is on; `--dry-run` prints
 without sending. With telemetry off, nothing is sent and the printed event can be shared with the
-maintainers by hand.
+maintainers by hand. When it does send, it says whether the endpoint accepted the event.
+
+Two limits to know:
+
+- Feedback is attributed to, and governed by, the `aura.config.yml` in the folder where the command
+  runs. A reader in another checkout sends under that checkout's project ID and its telemetry
+  switches, not those of the project that wrote the brief.
+- The project ID hashes the GitHub repo slug, or the project name when there is no GitHub source. Two
+  GitLab-only or Azure DevOps-only projects with the same name share an ID, so their events cannot be
+  told apart.
 
 ## Turning it off
 

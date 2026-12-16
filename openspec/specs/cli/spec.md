@@ -107,8 +107,8 @@ Otherwise it SHALL send nothing, say so, and exit 0.
 
 ### Requirement: Enhanced telemetry adds counts and a declared profile
 When enhanced telemetry is on and the run produced a brief, the `aura_run` event SHALL also carry the
-period's counts of commits, merged pull requests, closed issues, completed work items and releases, a
-band for the number of contributors, the brief's counts of findings, risks and decisions, its
+period's counts of commits, merged pull requests, closed issues, completed work items and releases, the
+number of degraded sources, a band for the number of contributors, the brief's counts of findings, risks and decisions, its
 confidence, and the `region`, `sector`, `team_size` and `way_of_working` the config declares in
 `telemetry_profile` (null when not declared).
 

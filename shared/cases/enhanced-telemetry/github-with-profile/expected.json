@@ -6,6 +6,7 @@
     "work_items_completed": 0,
     "releases": 1,
     "contributors": "2-5",
+    "sources_degraded": 0,
     "findings": 2,
     "risks": 2,
     "decisions": 2,

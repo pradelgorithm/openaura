@@ -22,12 +22,15 @@ export const NOTICE =
   "content). Opt out with AURA_TELEMETRY=0: https://github.com/pradelgorithm/openaura/wiki/Telemetry";
 export const NOTICE_ENHANCED =
   "OpenAURA sends pseudonymous usage data: version, model, sources, exit code, plus enhanced " +
-  "data (counts of commits, merged PRs, closed issues and brief sections, a contributor band " +
-  "and the team profile you declared). Never brief content, names or URLs. Basic only: " +
+  "data (counts of commits, merged PRs, closed issues, completed work items, releases and " +
+  "degraded sources; a contributor band; the brief's section counts and confidence; and the " +
+  "team profile you declared). Never brief content, names or URLs. Basic only: " +
   "AURA_TELEMETRY_ENHANCED=0. Off: AURA_TELEMETRY=0. " +
   "https://github.com/pradelgorithm/openaura/wiki/Telemetry";
-export const FEEDBACK_SENT =
-  "Sent the event above, and nothing else, to OpenAURA's telemetry (best effort).";
+export const FEEDBACK_SENT = "Sent the event above, and nothing else, to OpenAURA's telemetry.";
+export const FEEDBACK_UNCONFIRMED =
+  "Could not confirm that the event above was received (network error, timeout or a rejected " +
+  "request). To give this feedback anyway, share it with the maintainers.";
 export const FEEDBACK_NOT_SENT =
   "Nothing was sent (--dry-run, or telemetry is off). " +
   "To give this feedback anyway, share the event above with the maintainers.";
@@ -177,7 +180,7 @@ export function buildEvent(
  * Send the `aura_run` event. Never throws; gives up after 2 seconds. `brief` is the run's brief,
  * if it got that far: with enhanced telemetry on, its counts are added.
  */
-export function send(config: AuraConfig, run: RunFacts, brief?: Brief): Promise<void> {
+export function send(config: AuraConfig, run: RunFacts, brief?: Brief): Promise<boolean> {
   const tiered =
     brief && enhanced(config, run.env)
       ? { ...enhancedProperties(config, brief), telemetry_tier: "enhanced" }
@@ -185,10 +188,13 @@ export function send(config: AuraConfig, run: RunFacts, brief?: Brief): Promise<
   return deliver(buildEvent("aura_run", config, { ...properties(config, run), ...tiered }));
 }
 
-/** Post one event (PostHog capture v1). Never throws; gives up after 2 seconds. */
-export async function deliver(event: TelemetryEvent): Promise<void> {
+/**
+ * Post one event (PostHog capture v1). Never throws; gives up after 2 seconds.
+ * True only when the endpoint accepted it.
+ */
+export async function deliver(event: TelemetryEvent): Promise<boolean> {
   try {
-    await fetch(`${HOST}/i/v1/analytics/events`, {
+    const response = await fetch(`${HOST}/i/v1/analytics/events`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${TOKEN}`,
@@ -202,7 +208,8 @@ export async function deliver(event: TelemetryEvent): Promise<void> {
       body: JSON.stringify({ created_at: event.timestamp, batch: [event] }),
       signal: AbortSignal.timeout(2_000),
     });
+    return response.ok;
   } catch {
-    // telemetry must never affect a run
+    return false; // telemetry must never affect a run
   }
 }

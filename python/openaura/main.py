@@ -209,8 +209,10 @@ def feedback(
     if dry_run or not telemetry.enabled(cfg, dict(os.environ)):
         typer.secho(telemetry.FEEDBACK_NOT_SENT, err=True)
         return
-    telemetry.deliver(event)
-    typer.secho(telemetry.FEEDBACK_SENT, err=True)
+    if telemetry.deliver(event):
+        typer.secho(telemetry.FEEDBACK_SENT, err=True)
+    else:
+        typer.secho(telemetry.FEEDBACK_UNCONFIRMED, fg=typer.colors.YELLOW, err=True)
 
 
 @app.command()

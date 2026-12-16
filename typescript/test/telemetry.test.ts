@@ -164,6 +164,7 @@ describe("aura feedback", () => {
     [["--useful", "no", "--reason", "the Q3 numbers for Acme are wrong"]],
     [["--useful", "yes", "the brief was great"]],
     [["--reason", "stale"]],
+    [["--useful", "yes", "--trigger", "private-text"]],
   ])("rejects free text: %j", async (args) => {
     const fetchMock = stubFetch();
     expect(await main(["feedback", ...args], {}, dir())).toBe(EXIT_CONFIG);
@@ -200,6 +201,24 @@ describe("enhanced telemetry on aura run", () => {
     JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body)).batch[0]
       .properties;
 
+  it("names every enhanced field in the notice", () => {
+    for (const word of ["commits", "merged PRs", "closed issues", "work items", "releases"])
+      expect(telemetry.NOTICE_ENHANCED).toContain(word);
+    for (const word of ["degraded", "contributor band", "section counts", "confidence", "profile"])
+      expect(telemetry.NOTICE_ENHANCED).toContain(word);
+  });
+
+  it("does not count activity outside the period", () => {
+    const read = JSON.parse(
+      readFileSync(join(ENHANCED_CASES, "github-with-profile", "case.json"), "utf8"),
+    );
+    read.signals.sets[0].commits[0].timestamp = read.signals.period_end; // the end is exclusive
+    read.signals.sets[0].warnings = ["rate limited"];
+    const counts = activityCounts(SignalsBundle.parse(read.signals));
+    expect(counts.commits).toBe(2);
+    expect(counts.sources_degraded).toBe(1);
+  });
+
   it.each([
     [{}, "enhanced"],
     [{ AURA_TELEMETRY_ENHANCED: "0" }, "basic"],
@@ -225,5 +244,19 @@ describe("enhanced telemetry on aura run", () => {
     await main(["run"], env, dir());
     expect(sent(fetchMock).telemetry_tier).toBe("basic");
     expect("commits" in sent(fetchMock)).toBe(false);
+  });
+});
+
+describe("aura feedback delivery", () => {
+  it("says when delivery is not confirmed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 400 })),
+    );
+    const d = mkdtempSync(join(tmpdir(), "aura-feedback-"));
+    writeFileSync(join(d, "aura.config.yml"), "project: p\nsignals:\n  github:\n    repo: o/r\n");
+    expect(await main(["feedback", "--useful", "yes"], {}, d)).toBe(0);
+    expect(stderr).toContain("Could not confirm");
+    expect(stderr).not.toContain("Sent the event");
   });
 });

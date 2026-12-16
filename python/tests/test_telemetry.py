@@ -282,6 +282,7 @@ def test_a_run_discloses_then_sends_its_tier(tmp_path, monkeypatch, env, tier, n
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.delenv("AURA_TELEMETRY_ENHANCED", raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     seen: list[str] = []
@@ -321,3 +322,31 @@ def test_a_run_without_a_brief_stays_basic(tmp_path, monkeypatch) -> None:
     (event,) = json.loads(route.calls.last.request.content)["batch"]
     assert event["properties"]["telemetry_tier"] == "basic"
     assert "commits" not in event["properties"]
+
+
+def test_the_enhanced_notice_names_every_enhanced_field() -> None:
+    notice = telemetry.NOTICE_ENHANCED
+    for word in ("commits", "merged PRs", "closed issues", "work items", "releases", "degraded"):
+        assert word in notice
+    for word in ("contributor band", "section counts", "confidence", "profile"):
+        assert word in notice
+
+
+def test_feedback_says_when_delivery_is_not_confirmed(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("AURA_TELEMETRY")
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    args = ["feedback", "-c", str(_project(tmp_path)), "--useful", "yes"]
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post(ENDPOINT).mock(return_value=httpx.Response(400))
+        result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0
+    assert "Could not confirm" in result.output and "Sent the event" not in result.output
+
+
+def test_activity_outside_the_period_is_not_counted() -> None:
+    case = json.loads((ENHANCED_CASES[-1] / "case.json").read_text())
+    github = case["signals"]["sets"][0]
+    github["commits"][0]["timestamp"] = case["signals"]["period_end"]  # the end is exclusive
+    github["warnings"] = ["rate limited"]
+    counts = activity_counts(SignalsBundle.model_validate(case["signals"]))
+    assert counts["commits"] == 2 and counts["sources_degraded"] == 1

@@ -38,12 +38,17 @@ NOTICE = (
 )
 NOTICE_ENHANCED = (
     "OpenAURA sends pseudonymous usage data: version, model, sources, exit code, plus enhanced "
-    "data (counts of commits, merged PRs, closed issues and brief sections, a contributor band "
-    "and the team profile you declared). Never brief content, names or URLs. Basic only: "
+    "data (counts of commits, merged PRs, closed issues, completed work items, releases and "
+    "degraded sources; a contributor band; the brief's section counts and confidence; and the "
+    "team profile you declared). Never brief content, names or URLs. Basic only: "
     "AURA_TELEMETRY_ENHANCED=0. Off: AURA_TELEMETRY=0. "
     "https://github.com/pradelgorithm/openaura/wiki/Telemetry"
 )
-FEEDBACK_SENT = "Sent the event above, and nothing else, to OpenAURA's telemetry (best effort)."
+FEEDBACK_SENT = "Sent the event above, and nothing else, to OpenAURA's telemetry."
+FEEDBACK_UNCONFIRMED = (
+    "Could not confirm that the event above was received (network error, timeout or a rejected "
+    "request). To give this feedback anyway, share it with the maintainers."
+)
 FEEDBACK_NOT_SENT = (
     "Nothing was sent (--dry-run, or telemetry is off). "
     "To give this feedback anyway, share the event above with the maintainers."
@@ -184,8 +189,11 @@ def send(
     deliver(event("aura_run", config, props))
 
 
-def deliver(event: Mapping[str, object]) -> None:
-    """Post one event (PostHog capture v1). Never raises; returns within 2 seconds."""
+def deliver(event: Mapping[str, object]) -> bool:
+    """Post one event (PostHog capture v1). Never raises; returns within 2 seconds.
+
+    True only when the endpoint accepted it.
+    """
     now = str(event["timestamp"])
     headers = {
         "Authorization": f"Bearer {TOKEN}",
@@ -196,17 +204,21 @@ def deliver(event: Mapping[str, object]) -> None:
         "PostHog-Request-Timestamp": now,
     }
 
+    accepted: list[bool] = []
+
     def post() -> None:
         with contextlib.suppress(Exception):  # telemetry must never affect a run
-            httpx.post(
+            response = httpx.post(
                 f"{HOST}/i/v1/analytics/events",
                 json={"created_at": now, "batch": [event]},
                 headers=headers,
                 timeout=2,
             )
+            accepted.append(response.is_success)
 
     # httpx's timeout is per network step; the daemon thread gives the whole send one deadline.
     with contextlib.suppress(Exception):  # e.g. no thread can be started: keep the run's result
         thread = threading.Thread(target=post, daemon=True)
         thread.start()
         thread.join(2)
+    return accepted == [True]
