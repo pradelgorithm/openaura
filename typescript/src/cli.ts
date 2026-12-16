@@ -25,6 +25,7 @@ Commands:
   demo       Print a fictional brief offline, without credentials.
   run        Run the full AURA pipeline and write the brief to the configured folder.
   validate   Validate the config and that required env vars are present. No API calls.
+  feedback   Say whether a brief was useful. Fixed choices only: never text or brief content.
   manifesto  Print the bundled AURA Protocol manifesto.
 
 Options:
@@ -33,13 +34,19 @@ Options:
       --repo <path>    init: repository path or GitLab project ID (optional on Azure)
       --offline        doctor: skip connector requests
   -c, --config <path>  Path to aura.config.yml (default: aura.config.yml)
-      --dry-run        run: print the brief JSON; don't write to disk
+      --dry-run        run: print the brief JSON; don't write to disk. feedback: print the event; send nothing
       --trigger <t>    run: override trigger: weekly | on-merge
   -v, --verbose        run: debug logging
+      --useful <yes|no>  feedback: was the brief useful (required)
+      --reason <choice>  feedback: accurate | actionable | stale | wrong | missing | too-long
+      --reader <who>     feedback: human | agent (default: human)
+      --role <role>      feedback: pm | engineer | manager | executive
   -h, --help           Show this help
 `;
 
 class BadParameter extends Error {}
+
+const FEEDBACK_OPTIONS = ["useful", "reason", "reader", "role", "config", "dry-run"];
 
 function load(path: string): AuraConfig {
   if (!existsSync(path)) throw new BadParameter(`config file not found: ${path}`);
@@ -159,6 +166,30 @@ export async function main(
       return 0;
     }
 
+    if (command === "feedback") {
+      const cfg = load(configPath);
+      let props: Record<string, unknown>;
+      try {
+        // Free text has nowhere to go: a stray argument is an error, not a note.
+        if (positionals.length > 1) throw new Error(`unexpected argument '${positionals[1]}'`);
+        const stray = Object.keys(values).find((name) => !FEEDBACK_OPTIONS.includes(name));
+        if (stray) throw new Error(`--${stray} is not a feedback option`);
+        props = telemetry.feedbackProperties(values);
+      } catch (e) {
+        throw new BadParameter((e as Error).message);
+      }
+      const event = telemetry.buildEvent("aura_feedback", cfg, props);
+      out(`${JSON.stringify(event, null, 2)}\n`);
+      if (values["dry-run"] || !telemetry.enabled(cfg, env)) {
+        err(telemetry.FEEDBACK_NOT_SENT);
+        return 0;
+      }
+      err(
+        (await telemetry.deliver(event)) ? telemetry.FEEDBACK_SENT : telemetry.FEEDBACK_UNCONFIRMED,
+      );
+      return 0;
+    }
+
     if (command === "run") {
       const cfg = load(configPath);
       const missing = requiredEnvVars(cfg).filter((name) => !env[name]);
@@ -169,16 +200,19 @@ export async function main(
       const trigger = resolveTrigger(values.trigger, cfg, env);
       const dryRun = Boolean(values["dry-run"]);
       const track = telemetry.enabled(cfg, env);
-      if (track) err(telemetry.NOTICE);
+      if (track) err(telemetry.notice(cfg, env));
       let exitCode = 1;
+      let brief: Brief | undefined;
       try {
-        exitCode = await runCommand(cfg, trigger, dryRun, env, cwd, out, err);
+        exitCode = await runCommand(cfg, trigger, dryRun, env, cwd, out, err, (b) => {
+          brief = b;
+        });
         return exitCode;
       } catch (e) {
         if (e instanceof AuraRunError) exitCode = runErrorCode(e);
         throw e;
       } finally {
-        if (track) await telemetry.send(cfg, { trigger, dryRun, exitCode, env });
+        if (track) await telemetry.send(cfg, { trigger, dryRun, exitCode, env }, brief);
       }
     }
 
@@ -208,8 +242,10 @@ async function runCommand(
   cwd: string,
   out: (text: string) => void,
   err: (text: string) => void,
+  onBrief: (brief: Brief) => void,
 ): Promise<number> {
   const brief = await runAura(cfg, trigger, cwd, { env });
+  onBrief(brief);
   if (dryRun) {
     out(`${JSON.stringify(brief, null, 2)}\n`);
     return 0;
@@ -237,6 +273,10 @@ function parse(argv: string[]) {
       "dry-run": { type: "boolean" },
       trigger: { type: "string" },
       verbose: { type: "boolean", short: "v" },
+      useful: { type: "string" },
+      reason: { type: "string" },
+      reader: { type: "string" },
+      role: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });

@@ -118,3 +118,35 @@ export function measure(
       partial && model.overall_confidence === "high" ? "medium" : model.overall_confidence,
   };
 }
+
+const band = (count: number): string =>
+  count === 0 ? "0" : count === 1 ? "1" : count <= 5 ? "2-5" : count <= 20 ? "6-20" : "21+";
+
+/** The period's activity as counts, for enhanced telemetry. Never titles, authors or URLs. */
+export function activityCounts(bundle: SignalsBundle): Record<string, unknown> {
+  const sets = bundle.sets;
+  const start = Date.parse(bundle.period_start);
+  const end = Date.parse(bundle.period_end);
+  // Like `measure`: a connector may return items from after the period.
+  const inWindow = (instant: string) => start <= Date.parse(instant) && Date.parse(instant) < end;
+  const distinct = (items: { url: string }[]) => new Set(items.map((item) => item.url)).size;
+  const commits = sets.flatMap((s) => s.commits).filter((c) => inWindow(c.timestamp));
+  const merges = sets.flatMap((s) => s.merged_prs).filter((p) => inWindow(p.merged_at));
+  return {
+    // Distinct by URL, like `measure`: two sources can report the same item.
+    commits: distinct(commits),
+    prs_merged: distinct(merges),
+    issues_closed: distinct(
+      sets.flatMap((s) => s.closed_issues).filter((i) => inWindow(i.closed_at)),
+    ),
+    work_items_completed: distinct(
+      sets.flatMap((s) => s.completed_work_items).filter((w) => inWindow(w.completed_date)),
+    ),
+    releases: distinct(sets.flatMap((s) => s.releases).filter((r) => inWindow(r.published_at))),
+    // A band, not a number: this one is about people. Commit and PR author names can differ
+    // for one person, so it is approximate.
+    contributors: band(new Set([...commits, ...merges].map((item) => item.author)).size),
+    // Above zero means the counts are a floor: that many sources failed or were incomplete.
+    sources_degraded: sets.filter((s) => s.error_message !== null || s.warnings.length > 0).length,
+  };
+}

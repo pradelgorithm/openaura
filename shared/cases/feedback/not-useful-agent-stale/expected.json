@@ -1,0 +1,8 @@
+{
+  "properties": {
+    "useful": false,
+    "reason": "stale",
+    "reader": "agent",
+    "role": null
+  }
+}

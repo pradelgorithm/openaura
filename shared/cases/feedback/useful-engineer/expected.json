@@ -1,0 +1,8 @@
+{
+  "properties": {
+    "useful": true,
+    "reason": "actionable",
+    "reader": "human",
+    "role": "engineer"
+  }
+}

@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-16
+goal: A reader of a brief, human or AI agent, can say whether it was useful with one command that accepts fixed choices only, so no content can leave the project.
+affected_areas:
+  - cli
+  - shared-contract
+  - brief-pipeline

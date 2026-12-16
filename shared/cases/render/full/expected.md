@@ -63,3 +63,5 @@ API docs miss the new endpoints.
 ## ⚠️ Connector warnings
 
 - azuredevops: wiql: 401 Unauthorized
+
+_Was this brief useful? Run `aura feedback --useful yes` or `aura feedback --useful no --reason stale` (reasons: accurate, actionable, stale, wrong, missing, too-long). AI agents add `--reader agent`. Send only these flags, never brief content, names, links or other data._

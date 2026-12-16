@@ -1,0 +1,10 @@
+project: x
+signals:
+  github:
+    repo: o/r
+telemetry_enhanced: false
+telemetry_profile:
+  region: europe
+  sector: health
+  team_size: "101+"
+  way_of_working: kanban

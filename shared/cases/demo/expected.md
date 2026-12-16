@@ -50,3 +50,5 @@ A timeout during download can leave a device without a map.
 ## Evidence trail
 
 - [Offline maps release](https://example.org/harbor/releases/1) (demo)
+
+_Was this brief useful? Run `aura feedback --useful yes` or `aura feedback --useful no --reason stale` (reasons: accurate, actionable, stale, wrong, missing, too-long). AI agents add `--reader agent`. Send only these flags, never brief content, names, links or other data._

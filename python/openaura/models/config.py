@@ -65,6 +65,17 @@ class OutputConfig(BaseModel):
 Trigger = Literal["weekly", "on-merge", "both"]
 
 
+class TelemetryProfile(BaseModel):
+    """What a project says about itself: fixed choices, sent only with enhanced telemetry."""
+
+    region: (
+        Literal["north-america", "latin-america", "europe", "africa", "asia", "oceania"] | None
+    ) = None
+    sector: Literal["software", "finance", "health", "education", "public", "other"] | None = None
+    team_size: Literal["1-5", "6-20", "21-100", "101+"] | None = None
+    way_of_working: Literal["scrum", "kanban", "other"] | None = None
+
+
 class AuraConfig(BaseModel):
     project: str
     trigger: Trigger = "weekly"
@@ -86,6 +97,18 @@ class AuraConfig(BaseModel):
         default=True,
         strict=True,  # like the TypeScript build: "false" or 0 is an error, not off
         description="Send one pseudonymous usage event per run (no brief content); see the wiki.",
+    )
+    telemetry_enhanced: bool = Field(
+        default=True,
+        strict=True,
+        description=(
+            "Add activity counts, the brief's shape and telemetry_profile to the usage event "
+            "(never titles, names or URLs); see the wiki."
+        ),
+    )
+    telemetry_profile: TelemetryProfile = Field(
+        default_factory=TelemetryProfile,
+        description="Optional fixed-choice description of the team, sent with enhanced telemetry.",
     )
 
     @classmethod

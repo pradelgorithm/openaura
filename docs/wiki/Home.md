@@ -19,6 +19,7 @@ aura demo                # preview a fictional brief offline
 aura init                # create a config and CI starter
 aura doctor              # probe source access without a model call
 aura validate            # check config and env vars, no API calls
+aura feedback --useful yes   # say whether a brief helped: fixed choices, never text
 aura run                 # gather → score → summarize, write the brief
 aura run --dry-run       # print the brief JSON instead
 aura manifesto           # print the AURA Protocol manifesto

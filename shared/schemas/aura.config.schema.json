@@ -133,6 +133,88 @@
       },
       "title": "SignalsConfig",
       "type": "object"
+    },
+    "TelemetryProfile": {
+      "description": "What a project says about itself: fixed choices, sent only with enhanced telemetry.",
+      "properties": {
+        "region": {
+          "anyOf": [
+            {
+              "enum": [
+                "north-america",
+                "latin-america",
+                "europe",
+                "africa",
+                "asia",
+                "oceania"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "enum": [
+                "software",
+                "finance",
+                "health",
+                "education",
+                "public",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector"
+        },
+        "team_size": {
+          "anyOf": [
+            {
+              "enum": [
+                "1-5",
+                "6-20",
+                "21-100",
+                "101+"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Team Size"
+        },
+        "way_of_working": {
+          "anyOf": [
+            {
+              "enum": [
+                "scrum",
+                "kanban",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Way Of Working"
+        }
+      },
+      "title": "TelemetryProfile",
+      "type": "object"
     }
   },
   "properties": {
@@ -176,6 +258,16 @@
       "description": "Send one pseudonymous usage event per run (no brief content); see the wiki.",
       "title": "Telemetry",
       "type": "boolean"
+    },
+    "telemetry_enhanced": {
+      "default": true,
+      "description": "Add activity counts, the brief's shape and telemetry_profile to the usage event (never titles, names or URLs); see the wiki.",
+      "title": "Telemetry Enhanced",
+      "type": "boolean"
+    },
+    "telemetry_profile": {
+      "$ref": "#/$defs/TelemetryProfile",
+      "description": "Optional fixed-choice description of the team, sent with enhanced telemetry."
     },
     "trigger": {
       "default": "weekly",

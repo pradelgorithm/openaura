@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -89,6 +90,7 @@ def run(
     env = dict(os.environ)
     cfg: AuraConfig | None = None
     active_trigger: Trigger | None = None
+    brief: Brief | None = None
     code = 0
     try:
         try:
@@ -103,7 +105,7 @@ def run(
                 raise typer.Exit(EXIT_CONFIG)
             active_trigger = _resolve_trigger(trigger, cfg, env)
             if telemetry.enabled(cfg, env):
-                typer.secho(telemetry.NOTICE, err=True)
+                typer.secho(telemetry.notice(cfg, env), err=True)
             brief = asyncio.run(run_aura(cfg, active_trigger, Path.cwd(), env=env))
         except typer.BadParameter as exc:
             typer.secho(str(exc), fg=typer.colors.RED, err=True)
@@ -138,7 +140,14 @@ def run(
         raise
     finally:
         if cfg is not None and active_trigger is not None and telemetry.enabled(cfg, env):
-            telemetry.send(cfg, trigger=active_trigger, dry_run=dry_run, exit_code=code, env=env)
+            telemetry.send(
+                cfg,
+                trigger=active_trigger,
+                dry_run=dry_run,
+                exit_code=code,
+                env=env,
+                brief=brief,
+            )
 
 
 @app.command()
@@ -162,6 +171,48 @@ def validate(
         f"config OK: project={cfg.project}, trigger={cfg.trigger}, folder={cfg.output.folder}",
         fg=typer.colors.GREEN,
     )
+
+
+@app.command()
+def feedback(
+    *,
+    useful: Annotated[str, typer.Option("--useful", help="Was the brief useful: yes | no.")],
+    reason: Annotated[
+        str | None,
+        typer.Option("--reason", help="One of: " + " | ".join(telemetry.REASONS) + "."),
+    ] = None,
+    reader: Annotated[
+        str, typer.Option("--reader", help="Who read the brief: human | agent.")
+    ] = "human",
+    role: Annotated[
+        str | None,
+        typer.Option("--role", help="Your role: " + " | ".join(telemetry.ROLES) + "."),
+    ] = None,
+    config: Annotated[Path, typer.Option("--config", "-c", help="Path to aura.config.yml.")] = Path(
+        "aura.config.yml"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print the event; send nothing.")
+    ] = False,
+) -> None:
+    """Say whether a brief was useful. Fixed choices only: never text or brief content."""
+    try:
+        cfg = _load_config(config)
+        props = telemetry.feedback_properties(
+            useful=useful, reason=reason, reader=reader, role=role
+        )
+    except (typer.BadParameter, ValueError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(EXIT_CONFIG) from exc
+    event = telemetry.event("aura_feedback", cfg, props)
+    sys.stdout.write(json.dumps(event, indent=2) + "\n")
+    if dry_run or not telemetry.enabled(cfg, dict(os.environ)):
+        typer.secho(telemetry.FEEDBACK_NOT_SENT, err=True)
+        return
+    if telemetry.deliver(event):
+        typer.secho(telemetry.FEEDBACK_SENT, err=True)
+    else:
+        typer.secho(telemetry.FEEDBACK_UNCONFIRMED, fg=typer.colors.YELLOW, err=True)
 
 
 @app.command()
