@@ -48,11 +48,11 @@
     "postpack": "rm -rf _shared"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "4.0.114",
-    "@ai-sdk/google": "4.0.132",
-    "@ai-sdk/openai": "4.0.129",
+    "@ai-sdk/anthropic": "4.0.119",
+    "@ai-sdk/google": "4.0.137",
+    "@ai-sdk/openai": "4.0.133",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "ai": "7.1.0",
+    "ai": "7.1.4",
     "liquidjs": "10.31.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
