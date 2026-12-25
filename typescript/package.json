@@ -48,9 +48,9 @@
     "postpack": "rm -rf _shared"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "4.0.114",
-    "@ai-sdk/google": "4.0.132",
-    "@ai-sdk/openai": "4.0.129",
+    "@ai-sdk/anthropic": "4.0.125",
+    "@ai-sdk/google": "4.0.145",
+    "@ai-sdk/openai": "4.0.140",
     "@openrouter/ai-sdk-provider": "3.1.0",
     "ai": "7.1.0",
     "liquidjs": "10.31.0",
@@ -58,11 +58,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@types/node": "26.6.11",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.11.0",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
