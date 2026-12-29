@@ -12,6 +12,8 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
+    # One automatic review, when the PR becomes ready. `@coderabbitai review` asks for another.
+    auto_incremental_review: false
   # main no longer requires an approval (see docs/wiki/Repository-Rules.md), so this is advisory:
   # CodeRabbit approves when no major or critical finding is open. Threads must still be resolved.
   auto_approvals:
