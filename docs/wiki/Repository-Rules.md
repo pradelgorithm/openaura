@@ -6,9 +6,10 @@
 
 - changes arrive only through a pull request (no direct pushes);
 - no approving review is required (paused on 2026-12-16): with one maintainer the only possible
-  approver was CodeRabbit, and its free review limit kept blocking merges. CodeRabbit still reviews when
-  it has quota and its findings are advisory. Restore one required approval when a second maintainer
-  joins;
+  approver was CodeRabbit, and its free review limit kept blocking merges. CodeRabbit reviews
+  each PR once, when it becomes ready for review, if it has quota (1 review per hour in December 2026).
+  Later pushes are not reviewed: comment `@coderabbitai review` to ask again. Its findings are advisory.
+  Restore one required approval when a second maintainer joins;
 - every review thread must be resolved;
 - every commit on `main` is signed (GitHub signs the squash merges);
 - merges are **squash only**, so every PR is one commit on `main`, titled with the PR title;
