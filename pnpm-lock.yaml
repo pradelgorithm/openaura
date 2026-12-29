@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  tar: 8.1.1
+  tar: 8.1.12
 
 importers:
 
@@ -1127,8 +1127,8 @@ packages:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
 
-  tar@8.1.1:
-    resolution: {integrity: sha512-PKbN6g5KthXDjceiEVoYuwBoa0rZmZL6McGUgGwypU/kS8YEiZdY4ySgvx1y0g/zS4JP9OR5vQMFnfKnf0FyiA==}
+  tar@8.1.12:
+    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
     engines: {node: '>=22'}
 
   tinybench@6.2.5:
@@ -1922,7 +1922,7 @@ snapshots:
   skills@1.9.0:
     dependencies:
       nostics: 1.4.0
-      tar: 8.1.1
+      tar: 8.1.12
       yaml: 2.9.1
 
   source-map-js@1.3.0: {}
@@ -1940,7 +1940,7 @@ snapshots:
     dependencies:
       ansi-regex: 6.6.0
 
-  tar@8.1.1: {}
+  tar@8.1.12: {}
 
   tinybench@6.2.5: {}
 
