@@ -219,6 +219,9 @@ Set `AURA_TELEMETRY=0`,
 
 ## Contributing
 
+Help [connect GitHub work to business decisions in OpenAURA 1.0](https://github.com/pradelgorithm/openaura/issues/41).
+You can [write a sample brief](https://github.com/pradelgorithm/openaura/issues/42) without a vendor account.
+
 Start with the [contribution guide](CONTRIBUTING.md), [roadmap](ROADMAP.md) and
 [governance and continuity procedure](GOVERNANCE.md). Follow the [code of conduct](CODE_OF_CONDUCT.md)
 and [agent instructions](AGENTS.md). Report vulnerabilities through the [security policy](SECURITY.md).
